@@ -1,0 +1,167 @@
+"""Day 2 pipeline: GPS (lake) -> trips -> TollGuru API -> MongoDB -> results/trips.csv, results/tolls.csv
+
+Usage:
+  python -m scripts.run_pipeline --vehicles 911519658998044 --from 2026-10-16 --to 2026-10-17
+  python -m scripts.run_pipeline --vehicles all --from 2026-09-03 --to 2026-12-04 --dry-run
+  --vehicles   comma-separated vehicle ids, or "all"
+  --from/--to  UTC dates; a trip belongs to the range if it STARTS in [from, to)
+  --dry-run    split into trips and count them, without calling the API or writing to MongoDB
+  --max-calls  stop calling the API after this many real calls (default 20). Cached trips are free.
+
+Safe to run again: trip and toll ids come from the data, so a re-run updates the same documents,
+and every API response is cached, so a re-run makes 0 new calls for trips it has already sent.
+"""
+import argparse
+import csv
+from datetime import date, datetime, time, timedelta, timezone
+
+from pymongo import ASCENDING, MongoClient
+
+from pipeline import lake, tollguru
+from pipeline.config import API_RESPONSES_DIR, MONGO_DB, MONGO_URL, ROOT
+from pipeline.tolls import parse_tolls
+from pipeline.trips import split_trips
+
+MARGIN = timedelta(days=1)  # read a day either side, so a trip is never cut at the edge of the range
+RESULTS_DIR = ROOT / "results"
+
+
+def utc_day(text: str) -> datetime:
+    return datetime.combine(date.fromisoformat(text), time(0), tzinfo=timezone.utc)
+
+
+def iso(ts) -> str:
+    return ts.strftime("%Y-%m-%dT%H:%M:%SZ") if ts else ""
+
+
+def process_vehicle(db, con, vehicle, start, end, args, stats) -> None:
+    vid, vtype = vehicle["_id"], vehicle["vehicle_type"]
+    points = lake.read_points(con, vid, start - MARGIN, end + MARGIN)
+    trips = [t for t in split_trips(points) if start <= t.start < end]
+    stats["trips"] += len(trips)
+    if args.dry_run:
+        return
+
+    trip_ids = []
+    for t in trips:
+        tid = f"{vid}_{t.start.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}"
+        trip_ids.append(tid)
+        doc = {
+            "vehicle_id": vid, "vehicle_type": vtype, "date": t.start.astimezone(timezone.utc).date().isoformat(),
+            "start_time": t.start, "end_time": t.end, "points": len(t.points), "gps_km": t.gps_km,
+            "starts_after_gap": t.starts_after_gap, "updated_at": datetime.now(timezone.utc),
+        }
+        csv_body = tollguru.to_csv(t.points)
+        key = tollguru.request_key(csv_body, tollguru.build_params(vid, vtype))
+        cached = (API_RESPONSES_DIR / f"{key}.json").exists()
+
+        if not cached and stats["calls"] >= args.max_calls:
+            doc.update(status="pending", request_key=key)  # over the call budget: send it next run
+            stats["pending"] += 1
+        else:
+            try:
+                response, cached = tollguru.gps_tracks(csv_body, vid, vtype, meta={"vehicle_id": vid, "trip_id": tid})
+            except tollguru.RateLimited:
+                raise
+            except tollguru.TollGuruError as e:
+                stats["calls"] += 1
+                stats["errors"] += 1
+                doc.update(status="api_error", error=str(e)[:300], request_key=key)
+                print(f"    {tid}: {e}")
+            else:
+                stats["cache_hits" if cached else "calls"] += 1
+                tolls = parse_tolls(response)
+                doc.update(
+                    status="ok", request_key=key,
+                    distance_km=round(response["route"]["distance"]["value"] / 1000, 3),
+                    toll_count=len(tolls),
+                    toll_cost=round(sum(r["cost"] or 0 for r in tolls), 2),
+                    toll_cost_max=round(sum(r["cost_max"] or 0 for r in tolls), 2),
+                    currency=response["summary"].get("currency", "USD"),
+                    warnings=[w.get("type") for w in response.get("warnings") or []],
+                )
+                db.tolls.delete_many({"trip_id": tid})
+                if tolls:
+                    db.tolls.insert_many([
+                        {"_id": f"{tid}_{i:02d}", "trip_id": tid, "vehicle_id": vid, "seq": i, **row}
+                        for i, row in enumerate(tolls, 1)
+                    ])
+                db.api_responses.replace_one({"_id": key}, {
+                    "trip_id": tid, "vehicle_id": vid, "file": f"data/api_responses/{key}.json",
+                    "toll_count": len(tolls), "warnings": doc["warnings"],
+                }, upsert=True)
+        db.trips.replace_one({"_id": tid}, doc, upsert=True)
+
+    # If the trip rule changed since the last run, old trips in this range are gone: remove them.
+    stale = {"vehicle_id": vid, "start_time": {"$gte": start, "$lt": end}, "_id": {"$nin": trip_ids}}
+    old_ids = [d["_id"] for d in db.trips.find(stale, {"_id": 1})]
+    if old_ids:
+        db.tolls.delete_many({"trip_id": {"$in": old_ids}})
+        db.trips.delete_many({"_id": {"$in": old_ids}})
+
+
+def write_results(db) -> None:
+    RESULTS_DIR.mkdir(exist_ok=True)
+    trip_cols = ["trip_id", "vehicle_id", "start_time", "end_time", "distance_km", "toll_count", "toll_cost",
+                 "currency", "toll_cost_max", "gps_km", "status"]
+    with open(RESULTS_DIR / "trips.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(trip_cols)
+        for t in db.trips.find().sort([("vehicle_id", ASCENDING), ("start_time", ASCENDING)]):
+            w.writerow([t["_id"], t["vehicle_id"], iso(t["start_time"]), iso(t["end_time"]), t.get("distance_km", ""),
+                        t.get("toll_count", ""), t.get("toll_cost", ""), t.get("currency", ""),
+                        t.get("toll_cost_max", ""), t["gps_km"], t["status"]])
+    toll_cols = ["vehicle_id", "trip_id", "toll_name", "road", "toll_type", "entry_name", "exit_name", "time",
+                 "cost", "currency", "cost_max", "entry_time", "state", "agency"]
+    with open(RESULTS_DIR / "tolls.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(toll_cols)
+        for r in db.tolls.find().sort([("vehicle_id", ASCENDING), ("time", ASCENDING)]):
+            w.writerow(["" if r.get(c) is None else r[c] for c in toll_cols])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--vehicles", required=True)
+    ap.add_argument("--from", dest="start", required=True)
+    ap.add_argument("--to", dest="end", required=True)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--max-calls", type=int, default=20)
+    args = ap.parse_args()
+    start, end = utc_day(args.start), utc_day(args.end)
+
+    db = MongoClient(MONGO_URL)[MONGO_DB]
+    db.trips.create_index([("vehicle_id", ASCENDING), ("start_time", ASCENDING)])
+    db.trips.create_index("date")
+    db.tolls.create_index("trip_id")
+    db.tolls.create_index([("vehicle_id", ASCENDING), ("time", ASCENDING)])
+
+    query = {} if args.vehicles == "all" else {"_id": {"$in": args.vehicles.split(",")}}
+    vehicles = list(db.vehicles.find(query).sort("_id", ASCENDING))
+    con = lake.connect()
+    stats = dict(trips=0, calls=0, cache_hits=0, errors=0, pending=0)
+    started = datetime.now(timezone.utc)
+    stopped = None
+    for n, vehicle in enumerate(vehicles, 1):
+        try:
+            process_vehicle(db, con, vehicle, start, end, args, stats)
+        except tollguru.RateLimited as e:
+            stopped = f"stopped at vehicle {n}/{len(vehicles)}: {e}. Run again later to continue."
+            break
+        print(f"[{n}/{len(vehicles)}] {vehicle['_id']} ({vehicle['vehicle_type']}) | trips so far {stats['trips']} | "
+              f"API calls {stats['calls']}, from cache {stats['cache_hits']}, errors {stats['errors']}, "
+              f"waiting for budget {stats['pending']}")
+
+    print(f"\nTrips: {stats['trips']}. API calls used: {stats['calls']}. "
+          f"Calls saved by the cache: {stats['cache_hits']}. Errors: {stats['errors']}. Not sent (over --max-calls): {stats['pending']}.")
+    if stopped:
+        print(stopped)
+    if not args.dry_run:
+        db.pipeline_runs.insert_one({"started_at": started, "finished_at": datetime.now(timezone.utc),
+                                     "args": vars(args), **stats, "stopped": stopped})
+        write_results(db)
+        print(f"Wrote {RESULTS_DIR / 'trips.csv'} and {RESULTS_DIR / 'tolls.csv'}")
+
+
+if __name__ == "__main__":
+    main()

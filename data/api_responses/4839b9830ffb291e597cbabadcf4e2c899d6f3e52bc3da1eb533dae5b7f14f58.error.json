@@ -1,0 +1,16 @@
+{
+  "request": {
+    "params": {
+      "mapProvider": "osrm",
+      "vehicleName": "911519658998044",
+      "vehicle": "{\"type\":\"3AxlesTruck\"}"
+    },
+    "rows": 5734,
+    "vehicle_id": "911519658998044",
+    "trip_id": "911519658998044_20261016T061623Z"
+  },
+  "called_at": "2026-12-11T12:16:15.098251+00:00",
+  "status": 500,
+  "body": "{\"code\":\"ROUTING_ERROR\",\"status\":500,\"value\":\"error while getting map matching response\"}",
+  "aws_request_id": "6aa991bf-395c-4654-82b6-a7a4f2120c36"
+}
