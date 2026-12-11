@@ -1,6 +1,6 @@
 # My database: what's stored where, and why
 
-I split storage in two, the way the team does it (Pulkit, group chat): **big raw data stays in files** (the "data lake"), and **MongoDB holds metadata and results** that the API and dashboard query.
+I split storage in two, the way the team does it: **big raw data stays in files** (the "data lake"), and **MongoDB holds metadata and results** that the API and dashboard query.
 
 | Data | Where | Why there |
 |---|---|---|

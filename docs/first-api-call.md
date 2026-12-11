@@ -52,7 +52,7 @@ So if my trip splitter cuts a trip in the middle of a ticket road, that toll sil
 
 ## Before the fix (11 Dec, 05:12–07:18 UTC)
 
-Every multi-point request failed with `500 ROUTING_ERROR "nil"`, including **MapUp's own official test file** sent with MapUp's own example parameters. My data and code weren't the cause. Another candidate reported the same error in the group, and MapUp fixed it on their side.
+Every multi-point request failed with `500 ROUTING_ERROR "nil"`, including **MapUp's own official test file** sent with MapUp's own example parameters. My data and code weren't the cause, and MapUp fixed it on their side.
 
 ### What I concluded
 
