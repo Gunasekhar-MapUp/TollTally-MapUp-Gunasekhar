@@ -1,0 +1,5 @@
+duckdb==1.4.*
+pymongo==4.*
+requests==2.*
+python-dotenv==1.*
+pytz  # duckdb needs it to return timezone-aware timestamps

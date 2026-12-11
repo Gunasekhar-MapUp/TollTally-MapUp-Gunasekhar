@@ -1,0 +1,15 @@
+{
+  "request": {
+    "params": {
+      "mapProvider": "osrm"
+    },
+    "rows": 100,
+    "vehicle_id": "911519658998044",
+    "from": "2026-10-16T17:00:00+00:00",
+    "to": "2026-10-16T17:09:10+00:00",
+    "test": "no vehicle param"
+  },
+  "called_at": "2026-12-11T05:31:50.354951+00:00",
+  "status": 500,
+  "body": "{\"code\":\"ROUTING_ERROR\",\"status\":500,\"value\":\"nil\"}"
+}

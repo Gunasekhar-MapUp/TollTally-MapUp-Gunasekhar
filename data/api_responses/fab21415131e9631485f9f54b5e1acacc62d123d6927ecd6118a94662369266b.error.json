@@ -1,0 +1,17 @@
+{
+  "request": {
+    "params": {
+      "mapProvider": "osrm",
+      "vehicleName": "911519658998044",
+      "vehicle": "{\"type\":\"3AxlesTruck\"}"
+    },
+    "rows": 15,
+    "vehicle_id": "911519658998044",
+    "from": "2026-10-16T17:00:00+00:00",
+    "to": "2026-10-16T17:01:23+00:00"
+  },
+  "called_at": "2026-12-11T07:18:51.792433+00:00",
+  "status": 500,
+  "body": "{\"code\":\"ROUTING_ERROR\",\"status\":500,\"value\":\"nil\"}",
+  "aws_request_id": "b8b63f13-6af9-4d65-8fe3-6a0c3e69b773"
+}

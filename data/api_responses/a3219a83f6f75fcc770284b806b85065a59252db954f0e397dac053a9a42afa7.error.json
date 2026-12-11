@@ -1,0 +1,13 @@
+{
+  "request": {
+    "params": {
+      "vehicle": "{\"type\":\"3AxlesTruck\"}"
+    },
+    "rows": 10321,
+    "vehicle_id": "911519658998044",
+    "date": "2026-10-16"
+  },
+  "called_at": "2026-12-11T05:11:58.981257+00:00",
+  "status": 400,
+  "body": "{\"code\":\"UNSUPPORTED_MAP_PROVIDER\",\"status\":400,\"value\":\"unsupported mapProvider: , only osrm is supported\"}"
+}

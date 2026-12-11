@@ -1,0 +1,11 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# generated data (rebuilt by scripts/load_data.py)
+data/lake/
+data/tmp/
