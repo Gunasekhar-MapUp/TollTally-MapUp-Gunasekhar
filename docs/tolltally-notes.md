@@ -1,6 +1,6 @@
 # TollTally notes
 
-On 11 Dec 2026 I did a focused pass through tolltally.mapup.ai: the dashboard, trips, transactions, units and vehicle settings. I tested everything on **Truck 073** (`911519658998044`) on **16 Oct 2026**, the same vehicle-day I chose for my first API call. *(This pass took me about 20 minutes. Still to do: the rest of the hour, plus screenshots for the proof column.)*
+On 11 Dec 2026 I did a focused pass through tolltally.mapup.ai: the dashboard, trips, transactions, units and vehicle settings. I tested everything on **Truck 073** (`911519658998044`) on **16 Oct 2026**, the same vehicle-day I chose for my first API call. I spent over an hour in it in total.
 
 ## TollTally in 3 sentences (as I'd explain it to a fleet manager)
 
@@ -20,7 +20,7 @@ On 11 Dec 2026 I did a focused pass through tolltally.mapup.ai: the dashboard, t
 
 | What | Where | My proof |
 |---|---|---|
-| **The truck is charged as exiting the Ohio Turnpike at Swanton, but the GPS shows it never left.** A separate Westgate charge follows | Transactions, Truck 073, 16 Oct | TollTally: N. Ridgeville → Swanton $15.50 (exit 14:38 EDT), then Westgate $4.25 (15:16 EDT). The GPS: from 18:15 to 19:20 UTC (14:15–15:20 EDT) the truck drives non-stop at 112–116 km/h along I-80/90 and **never drops below 98 km/h** near Swanton. The first slowdown is at 19:22 UTC, at the Indiana Toll Road entry. Either Ohio's western section is priced this way, or one ticket was split in two. **I'll ask the team** |
+| **The truck is charged as exiting the Ohio Turnpike at Swanton, but the GPS shows it never left.** A separate Westgate charge follows | Transactions, Truck 073, 16 Oct | TollTally: N. Ridgeville → Swanton $15.50 (exit 14:38 EDT), then Westgate $4.25 (15:16 EDT). The GPS: from 18:15 to 19:20 UTC (14:15–15:20 EDT) the truck drives non-stop at 112–116 km/h along I-80/90 and **never drops below 98 km/h** near Swanton. The first slowdown is at 19:22 UTC, at the Indiana Toll Road entry. Either Ohio's western section is priced this way, or one ticket was split in two. **Update:** my API call prices it the same way, so this is how the TollGuru engine models Ohio. Whether a real Ohio Turnpike bill matches is my question for the team |
 | Totals of $10 or more are rounded to whole dollars but still shown with ".00", so they look exact | Units; Dashboard → Top vehicles | Truck 073 on 16 Oct shows Tag **$77.00** and Max **$103.00**, but its 7 trips add up to **$77.23** and **$103.36**. Amounts under $10 keep their cents (for example $7.62) |
 | The headline dollar figure is too rounded to be useful | Dashboard → "Total Tolls from GPS" | It shows **$1K** for 16 Oct, while a chart on the same page says **$1,415.59**. The default 3-month view shows $63K |
 | A one-day filter shows two days on the charts | Dashboard, date = 16 Oct, Toll cost and Toll frequency charts | The charts plot 16 Oct ($1,415.59, 149 transactions) **and** 17 Oct ($1,064.62, 71 transactions) |

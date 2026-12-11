@@ -41,7 +41,7 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/first_api_call.py` | Sends one vehicle-day (or a time window of it) to the API |
 | `pipeline/tollguru.py` | My API client. It caches every response in `data/api_responses/` by a hash of the request |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
-| `docs/` | My data check, first API call and TollTally notes |
+| `docs/` | My data check, first API call, TollTally notes, and how I think TollTally works (`docs/tolltally-how-it-works.md`) |
 | `updates/day-N.md` | My daily notes |
 
 ## How I store the data
