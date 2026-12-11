@@ -6,7 +6,7 @@ I'm building a small version of MapUp's TollTally: fleet GPS → trips → TollG
 
 ## How to run it
 
-You need Docker and Python 3.11+.
+It needs Docker and Python 3.11+.
 
 ```bash
 # 1. settings: copy and put the API key in .env (I never commit .env)

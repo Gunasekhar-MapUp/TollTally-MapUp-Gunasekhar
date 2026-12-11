@@ -104,7 +104,7 @@ def gps_tracks(csv_body: str, vehicle_id: str, vehicle_type: str, meta: dict | N
     }
     API_RESPONSES_DIR.mkdir(parents=True, exist_ok=True)
     if resp.status_code != 200:
-        # Keep failures too (not used as cache), so we can see what went wrong without calling again.
+        # Keep failures too (not used as cache), so I can see what went wrong without calling again.
         record["body"] = resp.text[:5000]
         record["aws_request_id"] = resp.headers.get("x-amzn-RequestId")
         (API_RESPONSES_DIR / f"{key}.error.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

@@ -19,3 +19,15 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - Its first guess for the 500 was a trailing newline at the end of the CSV, read as a "nil" point. That was wrong: I tested it in one call and nothing changed. What settled it was a **control test**: I sent MapUp's own sample file from their examples repo, and it failed the same way. That proved the problem was on the server.
 - The browser notes listed per-road tag amounts that add up to $76.29, while TollTally's total is $77.23. I've flagged the $0.94 gap instead of explaining it away. The API later showed the NY Thruway is $22.15, not $21.21, so the browser notes had mis-added the Thruway; the totals agree.
 - It mistyped an end time once, so one test sent 59 points instead of 100. The test was still valid, but less precise than I wanted.
+
+## Day 2
+
+**Where it helped**
+- It drafted the stop-detection loop in `pipeline/trips.py` from my rule (200 m, 30 min, 1 km), and the retry loop in `pipeline/tollguru.py`.
+- It suggested a `--dry-run` that splits every vehicle without calling the API. That's how I got the 11,259-trip count before spending anything.
+- It tested my retry rules with fake responses, so I could check every case (503, timeout, 429, 500, 400) without spending a single call.
+
+**Where it was wrong, and how I caught it**
+- The example toll document it wrote in `docs/database.md` had an `entry_time` that wasn't from my data. I checked it against MongoDB and replaced it with the real value.
+- My README's step 6 still used the old time window. Since I added `vehicleName`, that request is no longer cached, so it would have spent a call. I switched it to the whole day, which is cached, and checked that it says "from cache".
+- It first set my client to never retry a 500. Then a trip failed with `"error while getting map matching response"` and worked on the next try, so I retry that one error once.

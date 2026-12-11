@@ -62,4 +62,4 @@ I got every number here from `python -m scripts.data_check`, which reads the raw
 
 - **GPS points** stay in Parquet, in a small "data lake" split by vehicle and UTC day: `data/lake/gps/vehicle_id=<id>/date=<YYYY-MM-DD>/`. One vehicle-day reads in milliseconds. This is what the team asked for: GPS in a data lake, metadata in MongoDB.
 - **MongoDB** `vehicles` holds the 71 vehicles with their type and GPS coverage. `vehicle_days` holds 5,420 summaries (points, first and last time, km driven, bounding box), which I use to choose what to process.
-- You can run `scripts/load_data.py` any number of times. When I ran it twice in a row, I got exactly 21,905,118 points in the lake, 71 vehicles and 5,420 vehicle-days both times.
+- I can run `scripts/load_data.py` any number of times. When I ran it twice in a row, I got exactly 21,905,118 points in the lake, 71 vehicles and 5,420 vehicle-days both times.
