@@ -21,7 +21,7 @@ from pipeline import lake, tollguru
 from pipeline.config import API_RESPONSES_DIR, MONGO_DB, MONGO_URL
 from pipeline.geo import haversine_km
 from pipeline.toll_aware import join_cut_tickets, open_tickets
-from pipeline.tolls import parse_tolls
+from pipeline.tolls import paid_tolls, parse_tolls
 from pipeline.trips import MIN_TRIP_KM, split_trips
 
 PIECE = timedelta(minutes=30)
@@ -85,7 +85,7 @@ def main() -> None:
     for way, reqs in ways.items():
         responses = [price(p) for p in reqs]
         ok = [r for r in responses if r is not None]
-        tolls = [t for r in ok for t in parse_tolls(r)]
+        tolls = [t for r in ok for t in paid_tolls(parse_tolls(r))]
         tolls_by_way[way] = tolls
         cut = [w.get("meta", {}).get("toll_loc_name") for r in ok for w in open_tickets(r)]
         rows.append((way, len(reqs), len(reqs) - len(ok), len(tolls), sum(t["cost"] or 0 for t in tolls),

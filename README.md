@@ -2,7 +2,7 @@
 
 I'm building a small version of MapUp's TollTally: fleet GPS → trips → TollGuru GPS Tracks API → tolls per vehicle, trip and day.
 
-**Where I am: Day 3.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. Cutting in the wrong place loses ticket tolls: 30-minute pieces lose 84% of Truck 073's cost on 16 Oct, and a break on the PA Turnpike loses up to 89% of a day. With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`). I compared 5 vehicle-days with TollTally in `docs/accuracy.md`.
+**Where I am: Day 3, plus the full run.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. I've run it on all the data: 71 trucks, 11,072 trips, 7,151 tolls, $66,747.33 tag (`docs/pipeline.md`). Cutting in the wrong place loses ticket tolls: 30-minute pieces lose 84% of Truck 073's cost on 16 Oct, and a break on the PA Turnpike loses up to 89% of a day. With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`). I compared 5 vehicle-days with TollTally in `docs/accuracy.md`.
 
 ## How to run it
 
@@ -30,11 +30,13 @@ python -m venv .venv
 .venv/Scripts/python -m scripts.first_api_call 911519658998044 2026-10-16
 
 # 7. the pipeline: trips -> API -> toll-aware joins -> MongoDB -> results/ (trips, tolls, daily_summary)
-#    (cached responses are in the repo, so this one needs no API key)
+#    (the responses for this vehicle-day are in the repo, so it needs no API key)
 .venv/Scripts/python -m scripts.run_pipeline --vehicles 911519658998044 --from 2026-10-16 --to 2026-10-17
 #    count trips for everything, with no API calls:
 .venv/Scripts/python -m scripts.run_pipeline --vehicles all --from 2026-09-03 --to 2026-12-04 --dry-run
 #    --max-calls N (default 20) caps the real API calls in one run
+#    the whole fleet, several vehicles at a time (about 11,600 calls without the cache):
+.venv/Scripts/python -m scripts.run_parallel --workers 5 --from 2026-09-03 --to 2026-12-04
 
 # 8. send one vehicle-day 4 ways (whole day, trips, 30-min pieces, toll-aware) and compare (cached)
 .venv/Scripts/python -m scripts.compare_splits --vehicle 912774373085976 --date 2026-11-09
@@ -53,6 +55,7 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/data_check.py` | Produces every number in `docs/data-check.md` |
 | `scripts/first_api_call.py` | Sends one vehicle-day (or a time window of it) to the API |
 | `scripts/run_pipeline.py` | The pipeline: trips → API → toll-aware joins → MongoDB → `results/` |
+| `scripts/run_parallel.py` | Runs many vehicles at once (one `run_pipeline` process each), then writes `results/` once |
 | `scripts/compare_splits.py` | Sends one vehicle-day four ways and prints the comparison in `docs/splitting.md` |
 | `pipeline/trips.py` | My trip rule: a trip ends at a 30-minute stop (within 200 m) or a 30-minute silence |
 | `pipeline/toll_aware.py` | Joins trips when a cut would split a ticket road (uses the API's `missing_id_from_pair` warning) |

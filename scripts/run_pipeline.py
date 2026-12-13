@@ -8,6 +8,9 @@ Usage:
   --dry-run    split into trips and count them, without calling the API or writing to MongoDB
                (the count is before toll-aware joins, which need the API's answers)
   --max-calls  stop calling the API after this many real calls (default 20). Cached trips are free.
+  --no-results update MongoDB but don't rewrite results/*.csv (for several runs in parallel; run once without it at the end)
+  --retry-errors  send again the trips that failed in an earlier run (by default they are skipped,
+               so a trip that always fails costs one call, not one per run)
 
 Safe to run again: trip and toll ids come from the data, so a re-run updates the same documents,
 and every API response is cached, so a re-run makes 0 new calls for trips it has already sent.
@@ -21,7 +24,7 @@ from pymongo import ASCENDING, MongoClient
 from pipeline import lake, tollguru
 from pipeline.config import API_RESPONSES_DIR, MONGO_DB, MONGO_URL, ROOT
 from pipeline.toll_aware import join_cut_tickets, open_tickets
-from pipeline.tolls import parse_tolls
+from pipeline.tolls import paid_tolls, parse_tolls
 from pipeline.trips import split_trips
 
 MARGIN = timedelta(days=1)  # read a day either side, so a trip is never cut at the edge of the range
@@ -55,7 +58,11 @@ def process_vehicle(db, con, vehicle, start, end, args, stats) -> None:
         key = tollguru.request_key(csv_body, tollguru.build_params(vid, vtype))
         if key not in priced:
             cached = (API_RESPONSES_DIR / f"{key}.json").exists()
-            if not cached and stats["calls"] >= args.max_calls:
+            failed_before = (API_RESPONSES_DIR / f"{key}.error.json").exists()
+            if not cached and failed_before and not args.retry_errors:
+                priced[key] = (None, "api_error", f"failed in an earlier run: data/api_responses/{key}.error.json")
+                stats["known_errors"] += 1
+            elif not cached and stats["calls"] >= args.max_calls:
                 priced[key] = (None, "pending", None)  # over the call budget: send it next run
             else:
                 try:
@@ -100,11 +107,13 @@ def process_vehicle(db, con, vehicle, start, end, args, stats) -> None:
             doc["error"] = error
         else:
             tolls = parse_tolls(response)
+            paid = paid_tolls(tolls)  # optional express lanes are kept as rows but not counted
             doc.update(
                 distance_km=round(response["route"]["distance"]["value"] / 1000, 3),
-                toll_count=len(tolls),
-                toll_cost=round(sum(r["cost"] or 0 for r in tolls), 2),
-                toll_cost_max=round(sum(r["cost_max"] or 0 for r in tolls), 2),
+                toll_count=len(paid),
+                toll_cost=round(sum(r["cost"] or 0 for r in paid), 2),
+                toll_cost_max=round(sum(r["cost_max"] or 0 for r in paid), 2),
+                express_lane_count=len(tolls) - len(paid),
                 currency=response["summary"].get("currency", "USD"),
                 warnings=[w.get("type") for w in response.get("warnings") or []],
                 open_tickets=[w.get("meta", {}).get("toll_loc_name") for w in open_tickets(response)],
@@ -144,7 +153,7 @@ def write_results(db) -> None:
                         t.get("toll_count", ""), t.get("toll_cost", ""), t.get("currency", ""),
                         t.get("toll_cost_max", ""), t["gps_km"], t.get("parts", 1), t["status"]])
     toll_cols = ["vehicle_id", "trip_id", "toll_name", "road", "toll_type", "entry_name", "exit_name", "time",
-                 "cost", "currency", "cost_max", "entry_time", "state", "agency"]
+                 "cost", "currency", "cost_max", "entry_time", "state", "agency", "express_lane"]
     with open(RESULTS_DIR / "tolls.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(toll_cols)
@@ -181,6 +190,8 @@ def main() -> None:
     ap.add_argument("--to", dest="end", required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-calls", type=int, default=20)
+    ap.add_argument("--retry-errors", action="store_true")
+    ap.add_argument("--no-results", action="store_true")
     args = ap.parse_args()
     start, end = utc_day(args.start), utc_day(args.end)
 
@@ -193,7 +204,7 @@ def main() -> None:
     query = {} if args.vehicles == "all" else {"_id": {"$in": args.vehicles.split(",")}}
     vehicles = list(db.vehicles.find(query).sort("_id", ASCENDING))
     con = lake.connect()
-    stats = dict(trips=0, calls=0, cache_hits=0, errors=0, pending=0, joined=0)
+    stats = dict(trips=0, calls=0, cache_hits=0, errors=0, known_errors=0, pending=0, joined=0)
     started = datetime.now(timezone.utc)
     stopped = None
     for n, vehicle in enumerate(vehicles, 1):
@@ -208,13 +219,16 @@ def main() -> None:
               f"waiting for budget {stats['pending']}")
 
     print(f"\nTrips: {stats['trips']}. API calls used: {stats['calls']}. "
-          f"Calls saved by the cache: {stats['cache_hits']}. Errors: {stats['errors']}. "
+          f"Calls saved by the cache: {stats['cache_hits']}. Errors: {stats['errors']} "
+          f"(plus {stats['known_errors']} that failed before, not sent again). "
           f"Not sent (over --max-calls): {stats['pending']}. Trips joined so a ticket road isn't cut: {stats['joined']}.")
     if stopped:
         print(stopped)
     if not args.dry_run:
         db.pipeline_runs.insert_one({"started_at": started, "finished_at": datetime.now(timezone.utc),
                                      "args": vars(args), **stats, "stopped": stopped})
+        if args.no_results:
+            return
         write_results(db)
         print(f"Wrote trips.csv, tolls.csv and daily_summary.csv in {RESULTS_DIR}")
 

@@ -5,7 +5,7 @@ I split storage in two, the way the team does it: **big raw data stays in files*
 | Data | Where | Why there |
 |---|---|---|
 | GPS points (21.9M) | Parquet files: `data/lake/gps/vehicle_id=…/date=…/` | 0.47 GB as Parquet vs about 2 GB in MongoDB. I only ever read one vehicle's time range, which the folder layout makes fast. Nothing queries single points |
-| Raw API responses | JSON files: `data/api_responses/<request hash>.json` | They're the cache, so I never pay for the same call twice. They're committed to git, so a reviewer can run the pipeline **without an API key** |
+| Raw API responses | JSON files: `data/api_responses/<request hash>.json` | They're the cache, so I never pay for the same call twice. The ones behind my docs (Truck 073 and the 5 vehicle-days I checked, 99 files) are committed, so a reviewer can run those **without an API key**. The full run's 11,600 responses (287 MB) aren't, to keep the repo small; `results/` has everything they produced |
 | `vehicles`, `vehicle_days` | MongoDB | Small, and the dashboard needs them |
 | `trips`, `tolls` | MongoDB | The results: what the API and dashboard read |
 | `api_responses` | MongoDB | An index of the response files: which trip each one belongs to, and its warnings |

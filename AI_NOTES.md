@@ -42,3 +42,14 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - Its first joining rule only ever joined two trips. My own test with two breaks on one ticket road failed: the middle trip passes no plaza, so the API gives it no warning. I changed the rule so a cut trip grows forward until the ticket closes. The real PA Turnpike truck on 9 Nov needed exactly that, a 3-trip join.
 - That change briefly had a loop that never ended when a joined trip couldn't be priced. I added a test where the budget runs out at the join, and fixed it.
 - My first draft of `docs/splitting.md` said a stop was "near the Indiana line" when it's about 40 km away, and got the extra calls per join wrong. I checked both against the data.
+
+## The full run (13 Dec)
+
+**Where it helped**
+- It wrote the batch and parallel runners and watched the run, so the full fleet took about 2 hours instead of 7.
+
+**Where it was wrong, and how I caught it**
+- Its first chunking plan re-read all 71 trucks for every chunk: 8 minutes of overhead each time, 0 calls. I switched to batches of trucks.
+- It didn't notice that failed trips were sent again on every run, because only successful responses were cached. I spotted it when planning the chunks, and failed trips are now skipped unless I ask for a retry.
+- Its parser crashed on the first express-lane toll, which has no `timestamp_formatted`. No calls were lost, because everything is cached. I checked what the API does with express lanes (it leaves them out of the route cost) and did the same.
+- Going to 20 parallel workers, it used bash scripts. Git Bash on Windows ran out of process resources and the session crashed. The workers kept running, and nothing was lost or doubled. I moved the parallel runner to Python (`scripts/run_parallel.py`), which starts processes without bash.

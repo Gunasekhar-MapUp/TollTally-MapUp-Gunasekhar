@@ -6,7 +6,18 @@ The API returns two kinds of toll:
 
 Costs: min = tag price (E-ZPass etc.), max = the highest of tag, cash and plate.
 That max rule reproduces TollTally's Max exactly ($103.36 for Truck 073 on 16 Oct).
+
+Express lanes (`isExpressLane`, for example Colorado's I-70 Express Lanes) are optional lanes next to a
+free road. The API leaves them out of the route's toll cost (route.costs.tag is 0, and they are priced
+separately under costs.expressLanes), because it can't know whether the truck used them. I keep them as
+rows with express_lane = True and leave them out of trip and day totals (paid_tolls). They have no
+timestamp_formatted; their time is arrival.time.
 """
+
+
+def paid_tolls(rows: list[dict]) -> list[dict]:
+    """The tolls that count towards a trip's cost: everything except optional express lanes."""
+    return [r for r in rows if not r["express_lane"]]
 
 
 def _prices(toll: dict) -> tuple[float | None, float | None]:
@@ -31,10 +42,12 @@ def parse_tolls(response: dict) -> list[dict]:
             "toll_name": f"{entry['name']} -> {exit_['name']}" if entry else here["name"],
             "road": here["road"],
             "toll_type": toll_type,
+            "express_lane": bool(toll.get("isExpressLane")),
             "entry_name": entry["name"] if entry else None,
             "exit_name": exit_["name"] if exit_ else None,
             "entry_time": entry["timestamp_formatted"] if entry else None,
-            "time": here["timestamp_formatted"],  # barrier: when passed; ticket: when the truck got off
+            # barrier: when passed; ticket: when the truck got off; express lanes only give arrival.time
+            "time": here.get("timestamp_formatted") or (toll.get("arrival") or {}).get("time"),
             "cost": cost_min,
             "cost_max": cost_max,
             "cost_tag": toll.get("tagCost"),

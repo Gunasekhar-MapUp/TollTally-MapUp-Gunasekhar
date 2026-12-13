@@ -45,6 +45,29 @@ I tested every row with fake responses (no real calls): the right number of trie
 - **Counting:** every run prints, and saves in `pipeline_runs`, how many calls it used and how many the cache saved. A third run of Truck 073 on 16 Oct: **0 calls used, 2 saved**.
 - **Progress:** one line per vehicle: trips so far, calls, cache hits, errors, and trips waiting for budget.
 
-## Scope so far
+## The full run (13 Dec)
 
-The brief says to run it on all the data. That's **11,259 API calls**, and the team said to start with 1 vehicle and 1 day because the key has a limited number of calls. So far I've run 5 vehicle-days (the ones in `docs/accuracy.md`). I'm asking the team how many calls I can use before running more (`ASSUMPTIONS.md`).
+I ran every vehicle on every day: 71 trucks, 3 Sep to 3 Dec.
+
+| | |
+|---|---|
+| Trips | **11,072** (11,259 before toll-aware joins; **165** trips are joins of 2 to 4 Day 2 trips) |
+| Priced | 11,066. **6** refused by the API (`500 ROUTING_ERROR "nil"`), see below |
+| Trips with at least one toll | 2,501 |
+| Tolls | **7,151**, of which 1,446 ticket tolls (plus 181 express-lane rows, not counted, see below) |
+| Total | **$66,747.33 tag**, $92,767.45 max |
+| Vehicles with tolls | 68 of 71; 3,697 vehicle-days |
+| Most expensive road | Pennsylvania Turnpike, $11,065 tag |
+| API calls | about 11,600 (every one saved), 0 rate limits |
+
+The three results files agree with each other: the tag total is $66,747.33 in `trips.csv`, `tolls.csv` and `daily_summary.csv`. My 5 checked vehicle-days (`docs/accuracy.md`) came out exactly the same as before.
+
+As a rough check against TollTally's dashboard: its default 3-month view showed about **$63K** and **6.66K** tolls. That's not like for like (its range is 12 Sep to 11 Dec in US Central time, mine is 3 Sep to 3 Dec in UTC, and it rounds), but it's the same size as my **$66.7K** and **7,151**.
+
+**How I ran it.** One call at a time is about 26 calls a minute, so the whole fleet would take 7 hours. So I ran vehicles in parallel, each as its own `run_pipeline` process with `--no-results`, and wrote the results once at the end (`scripts/run_parallel.py`). With 20 requests open at once it did about 300 calls a minute, with no rate limits or slowdowns. Every response is cached, so I could stop and restart at any point without paying twice. The full run's responses stay on my machine (287 MB, not committed); `results/` holds what they produced.
+
+**What the full run found, and what I changed:**
+- **Express lanes.** Colorado's I-70 Express Lanes and Virginia's I-95/395 Express Lanes are optional lanes next to a free road. The API returns them as tolls with `isExpressLane`, but leaves them out of the route's toll cost (`costs.tag` is 0; they're priced separately under `costs.expressLanes`), because it can't know whether the truck used them. I do the same: they're in `tolls.csv` with `express_lane = True`, but not in any trip or day total. My tag total equals the API's own `route.costs.tag` on every response.
+- **Failed trips were sent again on every run.** Now a trip whose last try failed is skipped, so a trip that always fails costs one call, not one per run. `--retry-errors` sends them again.
+- **6 trips refused.** All `500 ROUTING_ERROR "nil"`, the same server error MapUp fixed on 11 Dec. Five have clean GPS (no jumps, no gaps over 8 minutes; 2 km to 452 km). The sixth is 3 points over 1.2 km with one jump. They're saved as `api_error` and stay in `trips.csv` with that status. I'll retry them once (`--retry-errors`, 6 calls) and report them to the team if they still fail.
+- **One trip in Canadian dollars**, with no tolls, so no currencies are mixed in any total.
