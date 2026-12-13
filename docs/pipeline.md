@@ -1,10 +1,10 @@
-# My pipeline (Day 2)
+# My pipeline (Days 2 and 3)
 
 ```
-GPS lake (Parquet) -> split into trips -> one API request per trip -> MongoDB (trips, tolls) -> results/*.csv
+GPS lake (Parquet) -> split into trips -> one API request per trip -> join trips that cut a ticket road -> MongoDB (trips, tolls) -> results/*.csv
 ```
 
-Run it with `python -m scripts.run_pipeline` (options in the README). The code is in `pipeline/trips.py` (the trip rule), `pipeline/tollguru.py` (API client, cache, retries), `pipeline/tolls.py` (turns a response into toll rows) and `scripts/run_pipeline.py` (puts it together).
+Run it with `python -m scripts.run_pipeline` (options in the README). The code is in `pipeline/trips.py` (the trip rule), `pipeline/tollguru.py` (API client, cache, retries), `pipeline/tolls.py` (turns a response into toll rows), `pipeline/toll_aware.py` (joins trips so a ticket road isn't cut) and `scripts/run_pipeline.py` (puts it together).
 
 ## My trip rule
 
@@ -25,7 +25,7 @@ What it gives:
 
 How I know it doesn't lose tolls (yet): those 2 trips give **14 tolls, $77.23 tag, $103.36 max**, exactly the same as sending the whole day in one request, and the same as TollTally. Both ticket roads that day fall inside one trip.
 
-What it doesn't handle yet (Day 3): a 30-minute stop **on** a ticket road (for example at a service area on the Ohio Turnpike) would cut the ticket in half. The API then returns $0 for that ticket with a `missing_id_from_pair` warning (`docs/first-api-call.md`). I save every response's warnings on the trip, so I can find these and join the trips.
+**Day 3: toll-aware.** A 30-minute stop **on** a ticket road cuts the ticket in half, and the API prices it at $0 with a `missing_id_from_pair` warning. That happened on 2 of my 5 vehicle-days, both on the Pennsylvania Turnpike. So when a trip has that warning, I join it with the next trip (up to 4 trips) and keep the join if it closes the ticket. The comparison and the rule are in `docs/splitting.md`.
 
 ## When the API fails
 
@@ -47,4 +47,4 @@ I tested every row with fake responses (no real calls): the right number of trie
 
 ## Scope so far
 
-The brief says to run it on all the data. That's **11,259 API calls**, and the team said to start with 1 vehicle and 1 day because the key has a limited number of calls. So far I've run Truck 073 on 16 Oct. I'm asking the team how many calls I can use before running more (`ASSUMPTIONS.md`).
+The brief says to run it on all the data. That's **11,259 API calls**, and the team said to start with 1 vehicle and 1 day because the key has a limited number of calls. So far I've run 5 vehicle-days (the ones in `docs/accuracy.md`). I'm asking the team how many calls I can use before running more (`ASSUMPTIONS.md`).

@@ -1,0 +1,81 @@
+{
+ "request": {
+  "params": {
+   "mapProvider": "osrm",
+   "vehicleName": "912774373085976",
+   "vehicle": "{\"type\":\"5AxlesTruck\"}"
+  },
+  "rows": 46,
+  "vehicle_id": "912774373085976",
+  "compare": "2026-11-09"
+ },
+ "called_at": "2026-12-13T04:00:24.212047+00:00",
+ "status": 200,
+ "response": {
+  "status": "OK",
+  "summary": {
+   "countries": [
+    "USA"
+   ],
+   "currency": "USD",
+   "vehicleType": "5AxlesTruck",
+   "vehicleDescription": "Truck - 5 Axles",
+   "vehicleName": "912774373085976",
+   "fuelPrice": {
+    "value": 3.75,
+    "currency": "USD",
+    "units": "USD/gallon",
+    "fuelUnit": "gallon"
+   },
+   "fuelEfficiency": {
+    "city": 6.4,
+    "hwy": 8.2,
+    "units": "MPG",
+    "fuelUnit": "gallon"
+   },
+   "units": {
+    "currencyUnit": "USD",
+    "fuelEfficiencyUnit": "MPG",
+    "fuelUnit": "gallon"
+   },
+   "departure_time": "2026-11-09T09:30:01Z",
+   "departureTime": "2026-11-09T09:30:01Z",
+   "share": {
+    "name": "Tollguru GPS Tracks",
+    "prefix": "Tollguru+GPS+Tracks",
+    "uuid": "dcf1a5f4-4402-4e56-a847-4022db078978",
+    "timestamp": "2026-12-13T04:00:22.647051452Z",
+    "client": "GPSTracksAPI"
+   }
+  },
+  "route": {
+   "hasTolls": false,
+   "distance": {
+    "text": "3 mi",
+    "metric": "5 km",
+    "value": 5238
+   },
+   "costs": {
+    "fuel": 1.5,
+    "tag": null,
+    "cash": null,
+    "licensePlate": null,
+    "licensePlateSecondary": null,
+    "prepaidCard": null,
+    "tagAndCash": null,
+    "minimumTollCost": null,
+    "maximumTollCost": null
+   },
+   "tolls": [],
+   "polyline": "igotFnc`rMVf@pBvD????bAjBhAtB????pDtG????nDrG????rChF????|DhH????r@nAlBjD????bErH????jE|H????lE`I????jE~H????l@fAxBjE????n@lA^v@d@bAb@dA????Xr@`AhCd@vA????Vv@x@tCn@lC????Lf@z@~Db@jC????BJf@nDXlC????LfAXfDH|A????JnBNrE?L????B|@@b@@zF????BvE?VB`B????F~GFdB????NfE\\fE????PhBl@rH????r@zI????|@`L????V~CVtCDd@????B\\n@tH????p@fI????Bb@Bd@NxDD|B????RxJ????Bz@B`F????@n@?l@BdD????BxC????@P?b@?T?????pA????@H?j@?P????@fA?????d@??"
+  },
+  "meta": {
+   "userId": "",
+   "customerId": "",
+   "tx": 2,
+   "type": "api",
+   "client": "api",
+   "source": "osrm"
+  }
+ }
+}

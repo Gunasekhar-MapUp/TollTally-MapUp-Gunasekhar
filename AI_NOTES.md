@@ -31,3 +31,14 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - The example toll document it wrote in `docs/database.md` had an `entry_time` that wasn't from my data. I checked it against MongoDB and replaced it with the real value.
 - My README's step 6 still used the old time window. Since I added `vehicleName`, that request is no longer cached, so it would have spent a call. I switched it to the whole day, which is cached, and checked that it says "from cache".
 - It first set my client to never retry a 500. Then a trip failed with `"error while getting map matching response"` and worked on the next try, so I retry that one error once.
+
+## Day 3
+
+**Where it helped**
+- It wrote the fake API in `tests/test_splitting.py`, which prices a made-up trip from where it starts and ends. With it I could test every joining case without a single real call.
+- It helped me search all 71 trucks for long stops at highway speed on the Ohio and Pennsylvania turnpikes. That's how I found the vehicle-days where a ticket gets cut, instead of picking days at random.
+
+**Where it was wrong, and how I caught it**
+- Its first joining rule only ever joined two trips. My own test with two breaks on one ticket road failed: the middle trip passes no plaza, so the API gives it no warning. I changed the rule so a cut trip grows forward until the ticket closes. The real PA Turnpike truck on 9 Nov needed exactly that, a 3-trip join.
+- That change briefly had a loop that never ended when a joined trip couldn't be priced. I added a test where the budget runs out at the join, and fixed it.
+- My first draft of `docs/splitting.md` said a stop was "near the Indiana line" when it's about 40 km away, and got the extra calls per join wrong. I checked both against the data.

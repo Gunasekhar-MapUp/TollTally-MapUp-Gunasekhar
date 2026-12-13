@@ -23,6 +23,7 @@ class Trip:
     points: list          # (timestamp, latitude, longitude), oldest first
     gps_km: float         # distance along the GPS points
     starts_after_gap: bool  # the truck reappeared after going silent while driving
+    parts: int = 1          # more than 1 when trips were joined so a ticket road isn't cut (toll_aware.py)
 
     @property
     def start(self):

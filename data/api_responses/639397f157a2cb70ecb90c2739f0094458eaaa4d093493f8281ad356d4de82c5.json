@@ -1,0 +1,80 @@
+{
+ "request": {
+  "params": {
+   "mapProvider": "osrm",
+   "vehicleName": "912185636015850",
+   "vehicle": "{\"type\":\"3AxlesTruck\"}"
+  },
+  "rows": 42,
+  "vehicle_id": "912185636015850"
+ },
+ "called_at": "2026-12-13T03:57:34.306116+00:00",
+ "status": 200,
+ "response": {
+  "status": "OK",
+  "summary": {
+   "countries": [
+    "USA"
+   ],
+   "currency": "USD",
+   "vehicleType": "3AxlesTruck",
+   "vehicleDescription": "Truck - 3 Axles",
+   "vehicleName": "912185636015850",
+   "fuelPrice": {
+    "value": 3.75,
+    "currency": "USD",
+    "units": "USD/gallon",
+    "fuelUnit": "gallon"
+   },
+   "fuelEfficiency": {
+    "city": 7.3,
+    "hwy": 9.4,
+    "units": "MPG",
+    "fuelUnit": "gallon"
+   },
+   "units": {
+    "currencyUnit": "USD",
+    "fuelEfficiencyUnit": "MPG",
+    "fuelUnit": "gallon"
+   },
+   "departure_time": "2026-10-22T21:33:42Z",
+   "departureTime": "2026-10-22T21:33:42Z",
+   "share": {
+    "name": "Tollguru GPS Tracks",
+    "prefix": "Tollguru+GPS+Tracks",
+    "uuid": "d04dbdd2-1b49-429e-9899-a8d20c1bcbc2",
+    "timestamp": "2026-12-13T03:57:32.751307124Z",
+    "client": "GPSTracksAPI"
+   }
+  },
+  "route": {
+   "hasTolls": false,
+   "distance": {
+    "text": "1 mi",
+    "metric": "2 km",
+    "value": 2286
+   },
+   "costs": {
+    "fuel": 0.62,
+    "tag": null,
+    "cash": null,
+    "licensePlate": null,
+    "licensePlateSecondary": null,
+    "prepaidCard": null,
+    "tagAndCash": null,
+    "minimumTollCost": null,
+    "maximumTollCost": null
+   },
+   "tolls": [],
+   "polyline": "ieu}Fxf{vOd@?B?Z@????P?ZAD?b@AF?????J?R?JA|@CFA????`@?j@A????HAj@A????F?`@A????f@AL?????\\?NAb@?????dACR?????r@Al@?????lBC????b@?x@A????p@A????@?d@?????^AhAA????VA`@AnAA????xCEZA????~DG????hDE????@?d@DhBEZA????@?pEI????jAAhCEB?????~DC????lAA~BE????dFGFA????~BCbAG????z@Eb@A????X?z@A????bDC????lCC????H?V?\\AV?????t@AT?N?????pCE??"
+  },
+  "meta": {
+   "userId": "",
+   "customerId": "",
+   "tx": 2,
+   "type": "api",
+   "client": "api",
+   "source": "osrm"
+  }
+ }
+}

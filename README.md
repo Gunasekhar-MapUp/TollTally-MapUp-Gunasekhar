@@ -2,7 +2,7 @@
 
 I'm building a small version of MapUp's TollTally: fleet GPS → trips → TollGuru GPS Tracks API → tolls per vehicle, trip and day.
 
-**Where I am: Day 2.** The pipeline splits GPS into trips, sends each trip to the API, and saves trips and tolls in MongoDB and `results/`. For Truck 073 on 16 Oct, my 2 trips give exactly the same 14 tolls, $77.23 tag and $103.36 max as TollTally (see `docs/pipeline.md`).
+**Where I am: Day 3.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. Cutting in the wrong place loses ticket tolls: 30-minute pieces lose 84% of Truck 073's cost on 16 Oct, and a break on the PA Turnpike loses up to 89% of a day. With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`). I compared 5 vehicle-days with TollTally in `docs/accuracy.md`.
 
 ## How to run it
 
@@ -29,12 +29,18 @@ python -m venv .venv
 # 6. one API call for one vehicle-day (cached: a second run costs nothing)
 .venv/Scripts/python -m scripts.first_api_call 911519658998044 2026-10-16
 
-# 7. the pipeline: trips -> API -> MongoDB -> results/trips.csv, results/tolls.csv
+# 7. the pipeline: trips -> API -> toll-aware joins -> MongoDB -> results/ (trips, tolls, daily_summary)
 #    (cached responses are in the repo, so this one needs no API key)
 .venv/Scripts/python -m scripts.run_pipeline --vehicles 911519658998044 --from 2026-10-16 --to 2026-10-17
 #    count trips for everything, with no API calls:
 .venv/Scripts/python -m scripts.run_pipeline --vehicles all --from 2026-09-03 --to 2026-12-04 --dry-run
 #    --max-calls N (default 20) caps the real API calls in one run
+
+# 8. send one vehicle-day 4 ways (whole day, trips, 30-min pieces, toll-aware) and compare (cached)
+.venv/Scripts/python -m scripts.compare_splits --vehicle 912774373085976 --date 2026-11-09
+
+# 9. tests for the splitting rules (made-up tracks, fake API, no calls, no database)
+.venv/Scripts/python -m unittest discover tests
 ```
 
 The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours is somewhere else, change `RAW_DATA_DIR` in `.env`.
@@ -46,13 +52,16 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/load_data.py` | Turns the raw monthly Parquet into `data/lake/gps/vehicle_id=…/date=…/` (sorted, de-duplicated), and fills MongoDB `vehicles` and `vehicle_days` |
 | `scripts/data_check.py` | Produces every number in `docs/data-check.md` |
 | `scripts/first_api_call.py` | Sends one vehicle-day (or a time window of it) to the API |
-| `scripts/run_pipeline.py` | The Day 2 pipeline: trips → API → MongoDB → `results/` |
+| `scripts/run_pipeline.py` | The pipeline: trips → API → toll-aware joins → MongoDB → `results/` |
+| `scripts/compare_splits.py` | Sends one vehicle-day four ways and prints the comparison in `docs/splitting.md` |
 | `pipeline/trips.py` | My trip rule: a trip ends at a 30-minute stop (within 200 m) or a 30-minute silence |
+| `pipeline/toll_aware.py` | Joins trips when a cut would split a ticket road (uses the API's `missing_id_from_pair` warning) |
 | `pipeline/tolls.py` | Turns an API response into clean toll rows (min = tag, max = highest of tag, cash, plate) |
 | `pipeline/tollguru.py` | My API client. It caches every response in `data/api_responses/` by a hash of the request, and retries or slows down when the API has trouble |
-| `results/` | `trips.csv` and `tolls.csv`, in the brief's format (UTC times) |
+| `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day), in the brief's format |
+| `tests/` | Tests for my trip rule and toll-aware joins |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
-| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`) and database (`database.md`) |
+| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`) and the TollTally check (`accuracy.md`) |
 | `updates/day-N.md` | My daily notes |
 
 ## How I store the data
