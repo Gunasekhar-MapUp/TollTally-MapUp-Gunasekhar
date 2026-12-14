@@ -1,6 +1,6 @@
 # How I think TollTally works behind the scenes
 
-This is my picture after one day with the product, the API and the data. I've marked which parts I **saw** (in TollTally, in an API response or in the meetings) and which parts I'm **guessing**.
+This is my picture after one day with the product, the API and the data. I've marked which parts I **saw** (in TollTally, in an API response or in MapUp's product overview) and which parts I'm **guessing**.
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
 
 | Step | What I know | How I know it |
 |---|---|---|
-| GPS from ELD providers, pulled hourly or daily | Saw | Onboarding call (9 Dec) |
+| GPS from ELD providers, pulled hourly or daily | Saw | MapUp's product overview |
 | Ingest, clean and store GPS | Guess | Any system like this needs it. My own version keeps GPS in Parquet |
 | Cut into tracks per vehicle and time window | Partly saw | The API takes one CSV of `latitude,longitude,timestamp` per request, with the vehicle type in the URL. How TollTally cuts its tracks, I don't know |
 | Match to roads with OSRM | Saw | `mapProvider=osrm` is required, and responses say `"source": "osrm"` |
@@ -35,6 +35,6 @@ flowchart TD
 | Price by vehicle type, with tag, cash and plate | Saw | Each toll has `tagCost`, `cashCost`, `licensePlateCost`. A 2-axle truck and a car got different fuel figures in MapUp's retest |
 | Trips are runs of toll events | Saw (by observation) | TollTally trip times are exactly 2 min before the first toll and 2 min after the last (`docs/tolltally-notes.md`) |
 | Min = tag, Max = highest of tag, cash and plate | Saw | Adding that up per toll gives exactly $103.36 for Truck 073, the same as TollTally |
-| Toll Match compares with agency invoices | Saw | Onboarding call (9 Dec) |
+| Toll Match compares with agency invoices | Saw | MapUp's product overview |
 
 **The evidence that TollTally and the API share the engine:** for Truck 073 on 16 Oct, my one API call returned the same 14 tolls and the same $77.23 / $103.36 as TollTally, including the same N. Ridgeville → Swanton plus Westgate split on the Ohio Turnpike.

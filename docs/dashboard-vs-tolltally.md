@@ -55,7 +55,7 @@ The five biggest gaps per vehicle:
 
 | Finding | Evidence |
 |---|---|
-| **The dashboard and the Units page disagree by $1,055** for the same vehicles and dates | Dashboard: $68,031.78 (tiles and daily chart). Units page, summed over all 67 vehicles: $66,977 Min. Rounding to whole dollars can explain at most about $34. So most of my 1.9% gap is between TollTally's own two screens. I don't know which one is right; that's a question for the team |
+| **The dashboard and the Units page disagree by $1,055** for the same vehicles and dates | Dashboard: $68,031.78 (tiles and daily chart). Units page, summed over all 67 vehicles: $66,977 Min. Rounding to whole dollars can explain at most about $34. So most of my 1.9% gap is between TollTally's own two screens. The screens don't say which one is right |
 | **The daily chart doesn't follow the time-zone setting** | The filter says US Central, but the chart's days match my tolls grouped by **UTC** day far better: 17 of 91 days have the same toll count, against 2 when I group by Central day, and the count gaps add up to 221 tolls against 817 |
 | **Paging on the Units page shows some trucks twice and others never** | With 50 rows per page and the default sort, page 2 repeated 14 trucks from page 1, and another 14 trucks never appeared. Sorting by Unit ID fixed it, which suggests the server pages on a sort column with ties |
 | **Amounts are rounded but shown as exact** | Every vehicle total of $10 or more is a whole dollar shown with ".00", for example Truck 073 on 16 Oct: $77.00 for $77.23. The tiles round further, to "$68K" and "7.28K" |
@@ -73,7 +73,7 @@ The five biggest gaps per vehicle:
 | **Trips: 3.21K vs 11,072** | TollTally's trip is a run of tolls (2 minutes before the first to 2 minutes after the last). Mine is a drive between 30-minute stops, with or without tolls, joined where a cut would split a ticket road. So I compare per vehicle and per day, not per trip (`ASSUMPTIONS.md` #7) |
 | **Vehicles: 67 vs 71** | Both have 67 vehicles with tolls. My Vehicles page also lists the 4 that drove without paying a toll |
 | **Which day a toll is on** | TollTally's chart puts a toll on its own (UTC) day. My dashboard puts a trip, and all its tolls, on the UTC day the trip starts, so the API, the database and `daily_summary.csv` agree (`ASSUMPTIONS.md` #12). 887 of my 7,151 tolls (12%) are on a trip that started the day before. The moves mostly cancel out: October changes by 13 tolls |
-| **Min vs tag** | TollTally totals Min; mine totals tag, as the team asked (`ASSUMPTIONS.md` #4). The difference is $3.14 in three months |
+| **Min vs tag** | TollTally totals Min; mine totals tag (`ASSUMPTIONS.md` #4). The difference is $3.14 in three months |
 | **Times** | TollTally shows each toll in the plaza's local time. Mine shows UTC and says so on every table; only "tolls by hour" uses local time |
 | **Express lanes** | Both keep them out of the totals. TollTally shows their price ($587.14 over three months, $191 of it Truck 044). I list them in grey on the trip page without a price, because my parser doesn't save it yet |
 | **Missing GPS tolls** | TollTally adds tolls where the GPS has a gap (the account has "include gaps" on). I only price the GPS I have |

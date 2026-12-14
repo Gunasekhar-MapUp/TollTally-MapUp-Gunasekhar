@@ -7,5 +7,5 @@
 - **Also:** `results/daily_summary.csv`, and `scripts/compare_splits.py` to reproduce the comparison. Every response is cached, so reruns are free.
 - **Hard:** a truck that breaks twice on one ticket road. The middle trip passes no plaza, so the API gives no warning for it. My first rule only joined pairs, and my own test caught it. The 9 Nov truck needed a 3-trip join.
 - **Calls:** 85 today, inside the ~100 I'd planned. A cut ticket costs 3 to 4 extra calls to join.
-- **Open question:** TollTally's "Min" is the lowest price; mine is tag, as the team said. They differ by 5 cents on 1 of 28 tolls. Which do they want?
+- **Open question:** TollTally's "Min" is the lowest price; mine is tag. They differ by 5 cents on 1 of 28 tolls, and switching is a one-line change.
 - **Next (Day 4):** the serverless API and the dashboard.

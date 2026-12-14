@@ -94,7 +94,7 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `api/` | My serverless API: one Rust Lambda function per endpoint (`src/bin/`), shared code in `src/lib.rs`, routes in `Cargo.toml` (`docs/api.md`) |
 | `dashboard/` | The web page: `index.html`, `app.js` (pages, map) and `style.css`, with no build step |
 | `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
-| `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day), in the brief's format |
+| `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day) |
 | `tests/` | Tests for my trip rule and toll-aware joins |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
 | `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`) |
@@ -102,4 +102,4 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 
 ## How I store the data
 
-I keep the GPS points in Parquet files (the "data lake"). MongoDB holds only metadata and results: `vehicles`, `vehicle_days`, `trips`, `tolls`, `api_responses` and `pipeline_runs` (see `docs/database.md`). The team asked for this split, and it keeps MongoDB small: 22M points would take about 2 GB in MongoDB, but only 0.47 GB as Parquet.
+I keep the GPS points in Parquet files (the "data lake"). MongoDB holds only metadata and results: `vehicles`, `vehicle_days`, `trips`, `tolls`, `api_responses` and `pipeline_runs` (see `docs/database.md`). This split keeps MongoDB small: 22M points would take about 2 GB in MongoDB, but only 0.47 GB as Parquet.

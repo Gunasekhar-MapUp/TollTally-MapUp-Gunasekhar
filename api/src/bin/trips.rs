@@ -1,5 +1,5 @@
 //! GET /trips?vehicle=&from=&to=&tolled=&sort=&order=&page=&page_size= : every vehicle's trips, sorted and
-//! filtered, a page at a time. (Not in the brief's list: the dashboard's Trips page needs it.)
+//! filtered, a page at a time. (An extra route: the dashboard's Trips page needs it.)
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::doc;

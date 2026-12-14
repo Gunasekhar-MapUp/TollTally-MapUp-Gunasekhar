@@ -1,6 +1,6 @@
 # My database: what's stored where, and why
 
-I split storage in two, the way the team does it: **big raw data stays in files** (the "data lake"), and **MongoDB holds metadata and results** that the API and dashboard query.
+I split storage in two: **big raw data stays in files** (the "data lake"), and **MongoDB holds metadata and results** that the API and dashboard query.
 
 | Data | Where | Why there |
 |---|---|---|
@@ -12,7 +12,7 @@ I split storage in two, the way the team does it: **big raw data stays in files*
 | `pipeline_runs` | MongoDB | One document per run: calls used, calls saved by the cache, errors |
 | Snapshot | `data/snapshot/*.jsonl.gz` (15 MB, committed) | A copy of `vehicles`, `vehicle_days`, `trips`, `tolls` and `api_responses` from my full run, with routes simplified to about 10 m. `docker compose up` loads it into an empty MongoDB, so a reviewer sees the whole fleet without the 287 MB of responses or 11,600 API calls (`scripts/snapshot.py`) |
 
-The brief suggests a `gps_points` collection. I don't have one, on purpose: the team asked to keep GPS in the lake.
+There's no `gps_points` collection, on purpose: the 21.9M points stay in the Parquet lake, where one vehicle-day reads in milliseconds, and MongoDB stays small.
 
 ## Collections
 

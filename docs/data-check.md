@@ -55,11 +55,11 @@ I got every number here from `python -m scripts.data_check`, which reads the raw
 | Big jumps (up to 30 km) | On Day 3, I'll drop any point that's far from **both** its neighbours (a spike) before sending to the API | A spike could make the API route over a toll road the truck never used |
 | The 3 vehicles that report every 5 minutes | I process them, but mark them as **low-resolution** in the accuracy results | They're real fleet data, but I expect lower accuracy |
 | Silent while driving | I treat a long silence (for example > 30 min) as the end of a trip, and record the gap on the trip | If I send a 500 km jump, the API has to guess a route, and guessed routes give guessed tolls |
-| Days in UTC | I store everything in UTC and file the GPS by **UTC date**. I **don't** cut a trip at midnight: it belongs to the day it starts | The brief asks for UTC. 2,195 vehicle-days have trucks driving at midnight UTC, so cutting there would split live trips (and ticket roads) |
+| Days in UTC | I store everything in UTC and file the GPS by **UTC date**. I **don't** cut a trip at midnight: it belongs to the day it starts | UTC is one clock for trucks that cross US time zones. 2,195 vehicle-days have trucks driving at midnight UTC, so cutting there would split live trips (and ticket roads) |
 | `height`, `weight` and `length` are all 0 | I send only `vehicle.type` to the API | 0 means "unknown". Sending zeros might be read as real dimensions |
 
 ## Where I keep the data
 
-- **GPS points** stay in Parquet, in a small "data lake" split by vehicle and UTC day: `data/lake/gps/vehicle_id=<id>/date=<YYYY-MM-DD>/`. One vehicle-day reads in milliseconds. This is what the team asked for: GPS in a data lake, metadata in MongoDB.
+- **GPS points** stay in Parquet, in a small "data lake" split by vehicle and UTC day: `data/lake/gps/vehicle_id=<id>/date=<YYYY-MM-DD>/`. One vehicle-day reads in milliseconds. GPS stays in the lake; MongoDB holds metadata and results.
 - **MongoDB** `vehicles` holds the 71 vehicles with their type and GPS coverage. `vehicle_days` holds 5,420 summaries (points, first and last time, km driven, bounding box), which I use to choose what to process.
 - I can run `scripts/load_data.py` any number of times. When I ran it twice in a row, I got exactly 21,905,118 points in the lake, 71 vehicles and 5,420 vehicle-days both times.

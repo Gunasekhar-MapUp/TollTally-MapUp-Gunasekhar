@@ -161,7 +161,7 @@ def write_results(db) -> None:
         w.writerow(toll_cols)
         for r in db.tolls.find().sort([("vehicle_id", ASCENDING), ("time", ASCENDING)]):
             w.writerow(["" if r.get(c) is None else r[c] for c in toll_cols])
-    day_cols = ["vehicle_id", "date", "trips", "toll_count", "total_cost", "currency",  # the brief's columns
+    day_cols = ["vehicle_id", "date", "trips", "toll_count", "total_cost", "currency",  # the daily summary's columns
                 "total_cost_max", "trips_not_priced", "distance_km"]
     with open(RESULTS_DIR / "daily_summary.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

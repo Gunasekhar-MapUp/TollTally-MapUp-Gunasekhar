@@ -20,13 +20,13 @@ browser ──> nginx :8080 ──/api/*──> cargo-lambda emulator :9000 ─�
 | `GET /vehicles/{id}/trips?from=&to=` | `vehicle_trips` | That vehicle's trips, in time order |
 | `GET /trips/{id}` | `trip` | One trip: the road driven, every toll on it, and the costs |
 | `GET /tolls?vehicle=&from=&to=&page=&page_size=` | `tolls` | The tolls passed, in time order, a page at a time |
-| `GET /trips?vehicle=&from=&to=&tolled=&sort=&order=&page=&page_size=` | `trips` | Not in the brief: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
-| `GET /insights?from=&to=` | `insights` | Not in the brief: the most expensive roads, tolls by hour of day, and cost per day |
+| `GET /trips?vehicle=&from=&to=&tolled=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
+| `GET /insights?from=&to=` | `insights` | Extra: the most expensive roads, tolls by hour of day, and cost per day |
 
 ## Rules every endpoint follows
 
 - **Dates.** `from` and `to` are UTC days (`2026-10-16`), and both are included. Leave them out for all the data. A trip, and every toll on it, belongs to **the day the trip starts**, which is the same rule `results/daily_summary.csv` uses. So a trip that crosses midnight counts once, on its first day.
-- **Money.** `cost` / `toll_cost` is the **tag** price, as the team asked (`ASSUMPTIONS.md` #4). `cost_max` / `toll_cost_max` is the highest of tag, cash and plate. Totals are rounded to the cent. `currencies` lists the currencies the money is in: only USD in this data. The one Canadian trip has no tolls.
+- **Money.** `cost` / `toll_cost` is the **tag** price (`ASSUMPTIONS.md` #4). `cost_max` / `toll_cost_max` is the highest of tag, cash and plate. Totals are rounded to the cent. `currencies` lists the currencies the money is in: only USD in this data. The one Canadian trip has no tolls.
 - **Express lanes** (optional lanes, `express_lane: true`) appear on their trip, but are never counted in a cost or a toll count (`ASSUMPTIONS.md` #11). `/tolls` leaves them out, so its `total` and `total_cost` match `/summary` for the same dates.
 - **Times** are UTC, in ISO 8601 (`2026-10-16T18:38:19Z`). The one exception is the hour in `/insights`, which is the truck's local time.
 - **Pages.** `page` starts at 1. `page_size` defaults to 100, and the most is 1,000.

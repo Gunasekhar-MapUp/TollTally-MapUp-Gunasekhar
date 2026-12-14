@@ -38,7 +38,7 @@ Every toll, in the order the API returns it (time = when the truck passed the to
 What I learned from it:
 - **Max = the highest of tag, cash and plate for each toll, added up.** Summing that per toll gives exactly $103.36. The route-level `cash` is `null`, because NY and Illinois have no cash price for this truck. So "max" can't simply be "cash".
 - **The NY Thruway adds up to $22.15, not the $21.21 I'd noted from TollTally.** That's exactly the $0.94 gap I flagged in `docs/tolltally-notes.md`, so I'd misread or mis-added one Thruway figure in TollTally. The totals agree.
-- **The TollGuru engine also prices Ohio as N. Ridgeville → Swanton ($15.50) plus Westgate ($4.25),** even though the GPS shows the truck never left the road at Swanton. So it's how the engine models the western end of the Ohio Turnpike, not something only TollTally shows. Whether a real Ohio Turnpike bill looks the same is still my question for the team.
+- **The TollGuru engine also prices Ohio as N. Ridgeville → Swanton ($15.50) plus Westgate ($4.25),** even though the GPS shows the truck never left the road at Swanton. So it's how the engine models the western end of the Ohio Turnpike, not something only TollTally shows. Whether a real Ohio Turnpike bill looks the same is still open.
 
 ### A ticket road cut in half gets $0 and a warning
 
@@ -46,7 +46,7 @@ My confirmation call before the full day was 17:05–17:15 UTC (108 points, 16.9
 
 > `missing_id_from_pair`: toll location ID 128102800 (151 - N.Ridgeville-Cleveland) belongs to a closed system and toll calculation demands an entry / exit ID pair.
 
-So if my trip splitter cuts a trip in the middle of a ticket road, that toll silently drops to $0. This is the "toll-aware splitting" problem from the brief, now confirmed by the API itself. My splitter has to join trips (or extend a request) until every entry has its exit, and I'll treat this warning as a signal that a split went wrong.
+So if my trip splitter cuts a trip in the middle of a ticket road, that toll silently drops to $0. This is the toll-aware splitting problem, confirmed by the API itself. My splitter has to join trips (or extend a request) until every entry has its exit, and I'll treat this warning as a signal that a split went wrong.
 
 ---
 
