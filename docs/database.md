@@ -10,6 +10,7 @@ I split storage in two, the way the team does it: **big raw data stays in files*
 | `trips`, `tolls` | MongoDB | The results: what the API and dashboard read |
 | `api_responses` | MongoDB | An index of the response files: which trip each one belongs to, and its warnings |
 | `pipeline_runs` | MongoDB | One document per run: calls used, calls saved by the cache, errors |
+| Snapshot | `data/snapshot/*.jsonl.gz` (15 MB, committed) | A copy of `vehicles`, `vehicle_days`, `trips`, `tolls` and `api_responses` from my full run, with routes simplified to about 10 m. `docker compose up` loads it into an empty MongoDB, so a reviewer sees the whole fleet without the 287 MB of responses or 11,600 API calls (`scripts/snapshot.py`) |
 
 The brief suggests a `gps_points` collection. I don't have one, on purpose: the team asked to keep GPS in the lake.
 
@@ -41,7 +42,7 @@ The brief suggests a `gps_points` collection. I don't have one, on purpose: the 
 ### `tolls`, one per toll passed
 ```json
 { "_id": "911519658998044_20261016T160001Z_01", "trip_id": "911519658998044_20261016T160001Z", "vehicle_id": "911519658998044",
-  "seq": 1, "toll_name": "151 - N.Ridgeville-Cleveland -> 49 - Swanton", "road": "Ohio Tpke", "toll_type": "ticket",
+  "date": "2026-10-16", "seq": 1, "toll_name": "151 - N.Ridgeville-Cleveland -> 49 - Swanton", "road": "Ohio Tpke", "toll_type": "ticket",
   "entry_name": "151 - N.Ridgeville-Cleveland", "exit_name": "49 - Swanton",
   "entry_time": "2026-10-16T17:09:01Z", "time": "2026-10-16T18:38:19Z",
   "cost": 15.5, "cost_max": 22.5, "cost_tag": 15.5, "cost_cash": 21.5, "cost_plate": 22.5,
@@ -49,9 +50,10 @@ The brief suggests a `gps_points` collection. I don't have one, on purpose: the 
 ```
 - `_id` is the trip id plus the toll's position in the trip.
 - `toll_type` is `barrier` or `ticket`. For a ticket, `time` is when the truck got off, and `entry_time` when it got on.
+- `date` is the trip's day (when it starts), not the toll's, so filtering tolls by date gives the same tolls as filtering trips by date (Day 4: the API's `/tolls` and `/summary` agree). `express_lane: true` marks an optional express lane, which is listed but not counted.
 
 ### `api_responses`, one per response file
-`_id` = the request hash (also the file name), `trip_id`, `vehicle_id`, `file`, `toll_count`, `warnings`.
+`_id` = the request hash (also the file name), `trip_id`, `vehicle_id`, `file`, `toll_count`, `warnings`, and `polyline`: the road driven, as the API returned it (Google encoded polyline). The trip map draws it. It's about 19 KB per trip (212 MB in all), small next to the full responses, and it saves the API from reading files.
 
 ### `pipeline_runs`, one per run
 The arguments, start and end time, trips, `calls` (real API calls), `cache_hits` (calls the cache saved), `errors`, `pending`, and why the run stopped early, if it did.

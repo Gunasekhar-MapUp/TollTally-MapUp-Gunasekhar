@@ -52,7 +52,7 @@ I ran every vehicle on every day: 71 trucks, 3 Sep to 3 Dec.
 | | |
 |---|---|
 | Trips | **11,072** (11,259 before toll-aware joins; **165** trips are joins of 2 to 4 Day 2 trips) |
-| Priced | 11,066. **6** refused by the API (`500 ROUTING_ERROR "nil"`), see below |
+| Priced | 11,069. **3** refused by the API (`500 ROUTING_ERROR "nil"`), see below |
 | Trips with at least one toll | 2,501 |
 | Tolls | **7,151**, of which 1,446 ticket tolls (plus 181 express-lane rows, not counted, see below) |
 | Total | **$66,747.33 tag**, $92,767.45 max |
@@ -69,5 +69,5 @@ As a rough check against TollTally's dashboard: its default 3-month view showed 
 **What the full run found, and what I changed:**
 - **Express lanes.** Colorado's I-70 Express Lanes and Virginia's I-95/395 Express Lanes are optional lanes next to a free road. The API returns them as tolls with `isExpressLane`, but leaves them out of the route's toll cost (`costs.tag` is 0; they're priced separately under `costs.expressLanes`), because it can't know whether the truck used them. I do the same: they're in `tolls.csv` with `express_lane = True`, but not in any trip or day total. My tag total equals the API's own `route.costs.tag` on every response.
 - **Failed trips were sent again on every run.** Now a trip whose last try failed is skipped, so a trip that always fails costs one call, not one per run. `--retry-errors` sends them again.
-- **6 trips refused.** All `500 ROUTING_ERROR "nil"`, the same server error MapUp fixed on 11 Dec. Five have clean GPS (no jumps, no gaps over 8 minutes; 2 km to 452 km). The sixth is 3 points over 1.2 km with one jump. They're saved as `api_error` and stay in `trips.csv` with that status. I'll retry them once (`--retry-errors`, 6 calls) and report them to the team if they still fail.
+- **6 trips refused.** All `500 ROUTING_ERROR "nil"`, the same server error MapUp fixed on 11 Dec. Five have clean GPS (no jumps, no gaps over 8 minutes; 2 km to 452 km). The sixth is 3 points over 1.2 km with one jump. They're saved as `api_error` and stay in `trips.csv` with that status. On 13 Dec I retried them once (`--retry-errors`, 6 calls): 3 went through (all 3 have no tolls), and 3 failed again with the same error: `993823706155186` on 17 Sep (2 km), `954003362843750` on 23 Oct (452 km) and `931925502981210` on 2 Dec (1.2 km). Failing twice, days apart, they look like they'll always fail, so I'm reporting them to the team. The 452 km one probably has tolls I'm missing (`results/tolltally_check.md`).
 - **One trip in Canadian dollars**, with no tolls, so no currencies are mixed in any total.

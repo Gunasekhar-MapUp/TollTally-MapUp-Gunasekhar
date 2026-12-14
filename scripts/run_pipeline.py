@@ -121,12 +121,14 @@ def process_vehicle(db, con, vehicle, start, end, args, stats) -> None:
             db.tolls.delete_many({"trip_id": tid})
             if tolls:
                 db.tolls.insert_many([
-                    {"_id": f"{tid}_{i:02d}", "trip_id": tid, "vehicle_id": vid, "seq": i, **row}
+                    # date = the trip's day, so a date filter on tolls matches the same filter on trips
+                    {"_id": f"{tid}_{i:02d}", "trip_id": tid, "vehicle_id": vid, "date": doc["date"], "seq": i, **row}
                     for i, row in enumerate(tolls, 1)
                 ])
             db.api_responses.replace_one({"_id": key}, {
                 "trip_id": tid, "vehicle_id": vid, "file": f"data/api_responses/{key}.json",
                 "toll_count": len(tolls), "warnings": doc["warnings"],
+                "polyline": response["route"].get("polyline"),  # the road driven, for the trip map
             }, upsert=True)
         if status != "ok":
             db.tolls.delete_many({"trip_id": tid})

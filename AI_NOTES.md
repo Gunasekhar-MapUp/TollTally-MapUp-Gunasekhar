@@ -53,3 +53,17 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - It didn't notice that failed trips were sent again on every run, because only successful responses were cached. I spotted it when planning the chunks, and failed trips are now skipped unless I ask for a retry.
 - Its parser crashed on the first express-lane toll, which has no `timestamp_formatted`. No calls were lost, because everything is cached. I checked what the API does with express lanes (it leaves them out of the route cost) and did the same.
 - Going to 20 parallel workers, it used bash scripts. Git Bash on Windows ran out of process resources and the session crashed. The workers kept running, and nothing was lost or doubled. I moved the parallel runner to Python (`scripts/run_parallel.py`), which starts processes without bash.
+
+## Day 4
+
+**Where it helped**
+- It set up the Rust crate: cargo-lambda, `lambda_http` and the MongoDB driver, the shared code in `api/src/lib.rs`, and the 7 functions. It also wrote the dashboard (plain HTML/JS with Leaflet), the Docker Compose stack and `docs/api.md`.
+- It suggested writing each endpoint as **one MongoDB aggregation**, so the query in the code is also the query I show in "The numbers agree".
+
+**Where it was wrong, and how I caught it**
+- **Route syntax.** It wrote the cargo-lambda routes as `/trips/:id`, which never matched (404). The router wants `/trips/{id}`. I found it by calling each route.
+- **Midnight.** Its first `/tolls` filtered by the toll's own time. A trip that crosses midnight would then put some tolls on a different day than `/summary` puts the trip, so the numbers wouldn't agree. I asked for the trip's day to be stored on each toll (`date`), and filter on that.
+- **Compile error.** Its first shared `serve()` function didn't compile (a future wasn't `Send`).
+- **Restart.** It restarted the emulator without stopping the old one, so the old code kept answering.
+- **Slow first try.** Its first route simplifier for the snapshot was plain Python, and took 10 minutes on a 2.5% sample. With numpy, the whole export takes about 5 minutes.
+- **Stale image.** It said the Rust tests ran, but the image was older than the tests: "0 passed". It rebuilt the image: 6 passed. It had also guessed "about a minute" to rebuild the API after a change. I timed it: 3 minutes, and fixed the README.

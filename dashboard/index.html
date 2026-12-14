@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TollTally (mini)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#/">TollTally <span>mini</span></a>
+  <nav>
+    <a href="#/" data-page="overview">Overview</a>
+    <a href="#/trips" data-page="trips">Trips</a>
+    <a href="#/vehicles" data-page="vehicles">Vehicles</a>
+  </nav>
+  <form id="dates">
+    <label>From <input type="date" name="from" min="2026-09-03" max="2026-12-03"></label>
+    <label>To <input type="date" name="to" min="2026-09-03" max="2026-12-03"></label>
+    <span class="quick">
+      <button type="button" data-range="2026-09-03,2026-12-03">All</button>
+      <button type="button" data-range="2026-09-03,2026-09-30">Sep</button>
+      <button type="button" data-range="2026-10-01,2026-10-31">Oct</button>
+      <button type="button" data-range="2026-11-01,2026-11-30">Nov</button>
+    </span>
+    <span class="tz">UTC days</span>
+  </form>
+</header>
+<main id="view"><p class="muted">Loading…</p></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>

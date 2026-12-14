@@ -2,18 +2,43 @@
 
 I'm building a small version of MapUp's TollTally: fleet GPS → trips → TollGuru GPS Tracks API → tolls per vehicle, trip and day.
 
-**Where I am: Day 3, plus the full run.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. I've run it on all the data: 71 trucks, 11,072 trips, 7,151 tolls, $66,747.33 tag (`docs/pipeline.md`). Cutting in the wrong place loses ticket tolls: 30-minute pieces lose 84% of Truck 073's cost on 16 Oct, and a break on the PA Turnpike loses up to 89% of a day. With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`). I compared 5 vehicle-days with TollTally in `docs/accuracy.md`.
+**Where I am: Day 4.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. I've run it on all the data: 71 trucks, 11,072 trips, 7,151 tolls, $66,747.33 tag (`docs/pipeline.md`). With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`), and 5 vehicle-days match TollTally toll for toll (`docs/accuracy.md`). A Rust serverless API (AWS Lambda functions, run locally by cargo-lambda) serves the results to a TollTally-style dashboard (`docs/api.md`).
 
-## How to run it
+## Start everything (one command)
 
-It needs Docker and Python 3.11+.
+It needs Docker Desktop (or Docker with Compose v2.24+), and nothing else.
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:8080** (dashboard) or **http://localhost:9000/summary** (API). The first build takes about 5 minutes (compiling the Rust functions). After that, it starts in seconds.
+
+What it starts:
+
+| Service | What it does |
+|---|---|
+| `mongo` | MongoDB 7 |
+| `pipeline` | If MongoDB is empty, it loads my snapshot of the full run (`data/snapshot/`, 15 MB), so the dashboard shows the whole fleet without 11,600 API calls. Then it runs the real pipeline on the 5 vehicle-days I checked against TollTally (GPS → trips → API → toll-aware joins → MongoDB → `results/`), using the responses in the repo: **no API key and no calls**. It stops when done |
+| `api` | My 7 Lambda functions (Rust), run by `cargo lambda watch` on port 9000 |
+| `dashboard` | nginx: the dashboard on port 8080, and `/api` in front of the functions |
+
+- **Raw data.** The pipeline needs the raw data pack at `../gps-data-monthly-parquet` (or set `RAW_DATA_DIR` in `.env`). Without it, the dashboard and API still work from the snapshot.
+- **The full run.** Put the API key in `.env`, then: `PIPELINE_ARGS="--vehicles all --from 2026-09-03 --to 2026-12-04 --max-calls 12000" docker compose up pipeline`.
+- **After a change.** For the Rust code, run `docker compose up -d --build api` (2 to 3 minutes). For the dashboard (`dashboard/`), just reload the page.
+- **Check that the numbers agree** in MongoDB, the API and `results/`: `python -m scripts.check_numbers` (see `docs/api.md`).
+- **Rust tests:** `docker compose run --rm api cargo test --lib`
+
+## Run the pipeline step by step (without Docker for the pipeline)
+
+It needs Docker (for MongoDB) and Python 3.11+.
 
 ```bash
 # 1. settings: copy and put the API key in .env (I never commit .env)
 cp .env.example .env
 
 # 2. MongoDB
-docker compose up -d --wait
+docker compose up -d --wait mongo
 
 # 3. Python environment
 python -m venv .venv
@@ -61,10 +86,18 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `pipeline/toll_aware.py` | Joins trips when a cut would split a ticket road (uses the API's `missing_id_from_pair` warning) |
 | `pipeline/tolls.py` | Turns an API response into clean toll rows (min = tag, max = highest of tag, cash, plate) |
 | `pipeline/tollguru.py` | My API client. It caches every response in `data/api_responses/` by a hash of the request, and retries or slows down when the API has trouble |
+| `scripts/start.py` | What `docker compose up` runs in the pipeline container: snapshot (if MongoDB is empty), data load (if needed), pipeline |
+| `scripts/snapshot.py` | Exports MongoDB to `data/snapshot/` and imports it again (routes simplified to about 10 m) |
+| `scripts/compare_tolltally_dashboard.py` | Compares my tolls with what TollTally's dashboard showed on 14 Dec (`docs/tolltally-dashboard-2026-12-14.json`): fleet, month, day and vehicle. Writes `results/tolltally_dashboard_check.md` |
+| `scripts/tolltally_check.py` | Compares my results with numbers read from TollTally, toll by toll and day by day, and writes `results/tolltally_check.md` |
+| `scripts/check_numbers.py` | Checks that MongoDB, the API and `results/daily_summary.csv` give the same totals |
+| `api/` | My serverless API: one Rust Lambda function per endpoint (`src/bin/`), shared code in `src/lib.rs`, routes in `Cargo.toml` (`docs/api.md`) |
+| `dashboard/` | The web page: `index.html`, `app.js` (pages, map) and `style.css`, with no build step |
+| `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
 | `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day), in the brief's format |
 | `tests/` | Tests for my trip rule and toll-aware joins |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
-| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`) and the TollTally check (`accuracy.md`) |
+| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`) |
 | `updates/day-N.md` | My daily notes |
 
 ## How I store the data

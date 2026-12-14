@@ -3,3 +3,4 @@ pymongo==4.*
 requests==2.*
 python-dotenv==1.*
 pytz  # duckdb needs it to return timezone-aware timestamps
+numpy==2.*  # simplifies routes for the snapshot (scripts/snapshot.py)

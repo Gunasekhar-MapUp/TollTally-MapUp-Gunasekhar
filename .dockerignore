@@ -1,0 +1,10 @@
+.venv/
+.env
+data/
+results/
+api/
+dashboard/
+gateway/
+docs/
+updates/
+tests/

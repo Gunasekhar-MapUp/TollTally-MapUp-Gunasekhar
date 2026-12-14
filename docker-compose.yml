@@ -1,3 +1,8 @@
+# Everything with one command:  docker compose up --build
+#   mongo      the database
+#   pipeline   loads the GPS data (first time only) and runs the pipeline, then stops
+#   api        my Lambda functions (Rust), run locally by cargo-lambda's emulator   -> http://localhost:9000
+#   dashboard  the web page, and /api in front of the functions (API Gateway's job)  -> http://localhost:8080
 services:
   mongo:
     image: mongo:7
@@ -12,6 +17,47 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  pipeline:
+    build: .
+    command: python -m scripts.start
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false  # only needed to make new API calls
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      RAW_DATA_DIR: /raw
+      PIPELINE_ARGS: ${PIPELINE_ARGS:-}  # optional: run something else (see scripts/start.py)
+    volumes:
+      - ${RAW_DATA_DIR:-../gps-data-monthly-parquet}:/raw:ro
+      - ./data:/app/data
+      - ./results:/app/results
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: tolltally
+    ports:
+      - "9000:9000"
+
+  dashboard:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
 
 volumes:
   mongo-data:
