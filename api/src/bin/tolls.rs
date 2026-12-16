@@ -1,11 +1,12 @@
-//! GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&sort=&order=&page=&page_size= : the tolls passed, a page at
-//! a time, in time order unless `sort` says otherwise. `q` searches the toll's name.
-//! Only tolls that are paid (no express lanes), so `total` and `total_cost` match /summary for the same dates.
+//! GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&express=&sort=&order=&page=&page_size= : the tolls passed, a
+//! page at a time, in time order unless `sort` says otherwise. `q` searches the toll's name.
+//! Only the tolls that count (no express lanes, unless `express=true`), so `total` and `total_cost` match /summary for
+//! the same dates.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::doc;
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, and, date_filter, equals, paging, paid_only, param, serve, sorting, toll_fields};
+use tolltally_api::{ApiError, aggregate, and, counted_tolls, date_filter, equals, paging, param, serve, sorting, toll_fields};
 
 const SORTABLE: [&str; 7] = ["time", "vehicle_id", "toll_name", "road", "state", "cost", "cost_max"];
 
@@ -15,7 +16,7 @@ async fn main() -> Result<(), Error> {
 }
 
 async fn tolls(db: Database, req: Request) -> Result<Value, ApiError> {
-    let mut filter = and(paid_only(), date_filter(&req)?);
+    let mut filter = and(counted_tolls(&req)?, date_filter(&req)?);
     for (name, field) in [("vehicle", "vehicle_id"), ("road", "road"), ("state", "state"), ("type", "toll_type")] {
         filter = and(filter, equals(&req, name, field));
     }

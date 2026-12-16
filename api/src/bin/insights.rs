@@ -1,11 +1,11 @@
-//! GET /insights?from=&to=&vehicle= : things TollTally doesn't show: cost by road and by state (tag, and the cash or
+//! GET /insights?from=&to=&vehicle=&express= : things TollTally doesn't show: cost by road and by state (tag, and the cash or
 //! plate price), tolls by hour of the day (the truck's local time), cost per day, each toll plaza for the map, and prices
 //! worth checking.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::{Bson, doc};
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, and, date_filter, equals, paid_only, param, serve};
+use tolltally_api::{ApiError, add_express, aggregate, and, counted_tolls, date_filter, equals, param, serve};
 
 /// The main time zone of each state. A few states have two (Indiana's toll road is partly Central): I use the
 /// one most of the state is in.
@@ -41,7 +41,7 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
         "default": "UTC",
     } };
     let tolls = aggregate(&db, "tolls", vec![
-        doc! { "$match": and(paid_only(), filter.clone()) },
+        doc! { "$match": and(counted_tolls(&req)?, filter.clone()) },
         doc! { "$facet": {
             "by_road": [
                 { "$group": and(doc! { "_id": "$road", "states": { "$addToSet": "$state" } }, money()) },
@@ -90,14 +90,15 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
         } },
     ])
     .await?;
-    let by_day = aggregate(&db, "trips", vec![
-        doc! { "$match": filter },
+    let mut pipeline = vec![doc! { "$match": filter }];
+    pipeline.extend(add_express(&req)?);
+    pipeline.extend([
         doc! { "$group": { "_id": "$date", "trips": { "$sum": 1 }, "tolls": { "$sum": "$toll_count" },
                            "cost": { "$sum": "$toll_cost" } } },
         doc! { "$sort": { "_id": 1 } },
         doc! { "$project": { "_id": 0, "date": "$_id", "trips": 1, "tolls": 1, "cost": { "$round": ["$cost", 2] } } },
-    ])
-    .await?;
+    ]);
+    let by_day = aggregate(&db, "trips", pipeline).await?;
     let mut tolls = tolls.into_iter().next().unwrap_or_default();
     Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"), "by_road": tolls["by_road"].take(),
                "by_state": tolls["by_state"].take(), "by_hour": tolls["by_hour"].take(), "by_day": by_day, "by_plaza": tolls["by_plaza"].take(),

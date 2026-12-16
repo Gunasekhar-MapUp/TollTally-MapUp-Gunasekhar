@@ -13,10 +13,12 @@ async function api(path, params = {}, retry = true) {
 
 // ---------- formats ----------
 const money = (v) => v == null ? "–" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dollars = (v) => "$" + Math.round(v).toLocaleString("en-US");  // for estimates, where cents would look too exact
+const dollars = (v) => v > 0 && v < 0.5 ? "&lt;$1" : "$" + Math.round(v).toLocaleString("en-US");  // no cents: easier to read
+/** For totals: whole dollars, with the exact amount on hover. Single tolls and small rates use `money`: $1.80 isn't $2. */
+const whole = (v) => v == null ? "–" : `<span title="${money(v)}">${dollars(v)}</span>`;
 const count = (v) => (v ?? 0).toLocaleString("en-US");
 const km = (v) => v == null ? "–" : Math.round(v).toLocaleString("en-US") + " km";
-const percent = (part, whole) => whole ? (part / whole * 100).toFixed(part / whole < 0.1 ? 1 : 0) + "%" : "–";
+const percent = (part, all) => !all ? "–" : part > 0 && part / all < 0.005 ? "&lt;1%" : Math.round(part / all * 100) + "%";
 const time = (iso) => iso ? iso.replace("T", " ").replace(/:\d\dZ$/, "") : "–";  // UTC, to the minute
 const day = (iso, opts = { day: "numeric", month: "short" }) => new Date(iso + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts }).replace("Sept ", "Sep ").replace(/Sept$/, "Sep");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

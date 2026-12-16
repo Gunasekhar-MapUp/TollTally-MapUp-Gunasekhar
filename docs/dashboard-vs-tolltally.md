@@ -22,7 +22,7 @@ The daily numbers are exact: they add up to TollTally's own tiles to the cent (1
 | Cost, TollTally's Units page (sum of 67 vehicles) | $66,977 | $66,744.19 | **−$233 (−0.3%)** |
 | Max, Units page | $93,145 | $92,767 | −$378 (−0.4%) |
 | Trips | 3.21K "toll trips" | 11,072 trips, 2,501 with tolls | Different by design (below) |
-| Express lanes | $587.14, shown apart | 181 tolls; 130 have a price, $1,139.67 in all | Neither counts them in the total |
+| Express lanes | $587.14, shown apart | 181 tolls; 130 have a price, $1,139.67 in all | Neither counts them in the total. Mine has a switch to count them |
 | 5 vehicle-days, toll by toll | 28 tolls, $370.07 | 28 tolls, $370.07 | Same, toll for toll |
 
 ### By month
@@ -75,7 +75,7 @@ The five biggest gaps per vehicle:
 | **Which day a toll is on** | TollTally's chart puts a toll on its own (UTC) day. My dashboard puts a trip, and all its tolls, on the UTC day the trip starts, so the API, the database and `daily_summary.csv` agree (`ASSUMPTIONS.md` #12). 887 of my 7,151 tolls (12%) are on a trip that started the day before. The moves mostly cancel out: October changes by 13 tolls |
 | **Min vs tag** | TollTally totals Min; mine totals tag (`ASSUMPTIONS.md` #4). The difference is $3.14 in three months |
 | **Times** | TollTally shows each toll in the plaza's local time. Mine shows UTC and says so on every table; only "tolls by hour" uses local time |
-| **Express lanes** | Both keep them out of the totals. TollTally shows their price ($587.14 over three months, $191 of it Truck 044). I list them in grey on the trip page, with the price when the API gives one (130 of 181, $1,139.67 tag; it gives none for Virginia's I-95/395 lanes). I don't know yet why my sum is higher than TollTally's; the biggest gap is one $127.98 toll on Virginia's I-66 |
+| **Express lanes** | Both keep them out of the totals. TollTally shows their price ($587.14 over three months, $191 of it Truck 044). I list them in grey on the trip page, with the price when the API gives one (130 of 181, $1,139.67 tag; it gives none for Virginia's I-95/395 and 495 lanes). The "Express lanes" switch at the top of every page counts them in all the totals. I don't know yet why my sum is higher than TollTally's; the biggest gap is one $127.98 toll on Virginia's I-66 |
 | **Missing GPS tolls** | TollTally adds tolls where the GPS has a gap (the account has "include gaps" on). I only price the GPS I have |
 
 ## What I have that TollTally doesn't, and the other way round
@@ -88,4 +88,4 @@ The five biggest gaps per vehicle:
 | **Data checks**: prices that assume low trucks, Eastgate tolls that don't exist, trips with no price, and trips after a GPS loss | Choosing which columns a table shows |
 | **Cost per 100 km** for each truck, and the change from the period before | Express-lane cost per truck |
 | On a trip's map: a note when a trip was **joined so a ticket road isn't cut**, and when a ticket is still cut | A choice of time zone for the date filter |
-| Exact cents on every total, and one number for each thing on every screen | Makes and models ("International LT625"). My unit names come from TollTally's Units page |
+| Totals in whole dollars, with the exact amount on hover and in the CSV (a rounded total is never shown as "$77.00"), and one number for each thing on every screen | Makes and models ("International LT625"). My unit names come from TollTally's Units page |

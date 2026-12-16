@@ -77,7 +77,7 @@ Every correct invoice from these roads would look like an overcharge, so people 
 
 **What I'd change.**
 1. Compute every total with one shared query, so the screens can't drift apart.
-2. Show the cents. Keep "$68K" for the tile, with the exact amount under it.
+2. Don't write a rounded amount as if it were exact: show "$77", not "$77.00", with the exact amount on hover and in the export. My dashboard does this.
 3. If two screens count different things on purpose (for example, tolls added for missing GPS), say so next to the number.
 
 **How I'd know it worked.** An automatic check that compares the dashboard, Units and Transactions totals for the same filter every night. The target is $0.00 difference. I built the same check for my own project (`scripts/check_numbers.py`: database, API and CSV, 9 of 9 equal).

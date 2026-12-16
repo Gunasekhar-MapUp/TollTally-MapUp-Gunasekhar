@@ -1,9 +1,9 @@
-//! GET /vehicles?from=&to= : each vehicle with its trips, tolls and cost (every vehicle, even one with no trips).
+//! GET /vehicles?from=&to=&express= : each vehicle with its trips, tolls and cost (every vehicle, even one with no trips).
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::doc;
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, date_filter, param, serve};
+use tolltally_api::{ApiError, add_express, aggregate, date_filter, param, serve};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -11,21 +11,20 @@ async fn main() -> Result<(), Error> {
 }
 
 async fn vehicles(db: Database, req: Request) -> Result<Value, ApiError> {
-    let filter = date_filter(&req)?;
+    let mut trips = vec![doc! { "$match": date_filter(&req)? }];
+    trips.extend(add_express(&req)?);
+    trips.push(doc! { "$group": {
+        "_id": null,
+        "trips": { "$sum": 1 },
+        "toll_count": { "$sum": "$toll_count" },
+        "cost": { "$sum": "$toll_cost" },
+        "cost_max": { "$sum": "$toll_cost_max" },
+        "distance_km": { "$sum": "$distance_km" },
+    } });
     let rows = aggregate(&db, "vehicles", vec![
         doc! { "$lookup": {
             "from": "trips", "localField": "_id", "foreignField": "vehicle_id", "as": "t",
-            "pipeline": [
-                { "$match": filter },
-                { "$group": {
-                    "_id": null,
-                    "trips": { "$sum": 1 },
-                    "toll_count": { "$sum": "$toll_count" },
-                    "cost": { "$sum": "$toll_cost" },
-                    "cost_max": { "$sum": "$toll_cost_max" },
-                    "distance_km": { "$sum": "$distance_km" },
-                } },
-            ],
+            "pipeline": trips,
         } },
         doc! { "$unwind": { "path": "$t", "preserveNullAndEmptyArrays": true } },
         doc! { "$project": {

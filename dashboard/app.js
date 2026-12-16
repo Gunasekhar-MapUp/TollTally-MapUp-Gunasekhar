@@ -11,12 +11,16 @@
 const $ = (selector) => document.querySelector(selector);
 const view = $("#view");
 const ALL_DATA = { from: "2026-09-03", to: "2026-12-03" };
-const state = { ranges: [[ALL_DATA.from, ALL_DATA.to]] };  // the chosen dates: one or more [first day, last day], in order
-/** The chosen dates as the API takes them: `from` and `to` for one range, `dates` for several. */
-const range = () => state.ranges.length === 1 ? { from: state.ranges[0][0], to: state.ranges[0][1] }
-  : { dates: state.ranges.map((r) => r.join("..")).join(",") };
+const state = {
+  ranges: [[ALL_DATA.from, ALL_DATA.to]],  // the chosen dates: one or more [first day, last day], in order
+  express: false,  // the switch at the top: count express-lane tolls too
+};
+const express = () => state.express ? { express: "true" } : {};
+/** The chosen dates as the API takes them (`from` and `to` for one range, `dates` for several), and the express switch. */
+const range = () => ({ ...(state.ranges.length === 1 ? { from: state.ranges[0][0], to: state.ranges[0][1] }
+  : { dates: state.ranges.map((r) => r.join("..")).join(",") }), ...express() });
 const oneDay = () => state.ranges.length === 1 && state.ranges[0][0] === state.ranges[0][1];
-const fileDates = () => state.ranges.map((r) => r.join("_")).join("+");  // for the names of exported files
+const fileDates = () => state.ranges.map((r) => r.join("_")).join("+") + (state.express ? "_with-express" : "");  // for the names of exported files
 const PAGE_SIZE = 50;
 
 // The truck names TollTally uses. 4 of the 71 trucks have no name there, so they show their ID.
@@ -45,7 +49,7 @@ async function dashboard() {
     api("/trips", { ...range(), tolled: "true", page_size: 1 }),
     api("/trips", { ...range(), check: "not_priced", page_size: 1 }),
     api("/trips", { ...range(), check: "gps_lost", page_size: 1 }),
-    before ? api("/summary", before) : null,
+    before ? api("/summary", { ...before, ...express() }) : null,
   ]);
   const paying = s.by_vehicle.filter((v) => v.toll_count > 0);
   const tall = heightRows(ins);
@@ -54,7 +58,7 @@ async function dashboard() {
     : "at the tag price";
   const alerts = [
     tall.length && ["roads-height", "Prices assume low trucks", "Set truck heights to fix", "about +" + dollars(sum(tall, (r) => r.tall - r.cost))],
-    ins.eastbound_eastgate?.tolls && ["eastgate", "Eastgate charged eastbound", `${ins.eastbound_eastgate.tolls} tolls that don't exist`, "−" + money(ins.eastbound_eastgate.cost)],
+    ins.eastbound_eastgate?.tolls && ["eastgate", "Eastgate charged eastbound", `${ins.eastbound_eastgate.tolls} tolls that don't exist`, "−" + dollars(ins.eastbound_eastgate.cost)],
     gpsLost.total && ["gps", "GPS lost while driving", "Tolls in between aren't counted", `${count(gpsLost.total)} trips`],
     notPriced.total && ["unpriced", "Trips without a price", "The toll API refused them", `${count(notPriced.total)} trips`],
   ].filter(Boolean);
@@ -64,13 +68,14 @@ async function dashboard() {
     sub: "What your fleet paid in tolls, estimated from its GPS",
     html: `
       <div class="kpis">
-        ${kpi("Toll cost", money(s.total_cost), change, true)}
-        ${kpi("Tolls", count(s.toll_count), s.toll_count ? `${money(s.total_cost / s.toll_count)} on average` : "")}
+        ${kpi("Toll cost", whole(s.total_cost), change, true)}
+        ${kpi("Tolls", count(s.toll_count), s.toll_count ? `${dollars(s.total_cost / s.toll_count)} on average` : "")}
         ${kpi("Trips with tolls", count(tolled.total), `of ${count(s.trips)} trips`)}
         ${kpi("Units with tolls", count(paying.length), `of ${count(s.vehicles)} that drove`)}
         ${kpi("Cost per 100 km", s.distance_km ? money(s.total_cost / s.distance_km * 100) : "–", `${km(s.distance_km)} driven`)}
-        ${kpi("Extra without a tag", money(s.total_cost_max - s.total_cost), `<a href="#/savings">See by road</a>`)}
+        ${kpi("Extra without a tag", whole(s.total_cost_max - s.total_cost), `<a href="#/savings">See by road</a>`)}
       </div>
+      ${s.express_lanes.tolls ? `<p class="note">${expressNote(s.express_lanes)}</p>` : ""}
       <div class="grid lead">
         ${card("Toll cost per day", dailyChart(ins.by_day), { note: oneDay() ? "" : "Select a day to see only that day" })}
         ${card("Needs attention", alerts.length ? `<ul class="alerts">${alerts.map(([anchor, title, text, amount]) => `
@@ -83,14 +88,21 @@ async function dashboard() {
       <div class="grid">
         ${card("Top units by cost", barChart(paying.slice(0, 8).map((v) => ({
           label: unitName(v.vehicle_id), value: v.cost, href: `#/units/${v.vehicle_id}`,
-          tip: `${unitName(v.vehicle_id)}\n${money(v.cost)} · ${count(v.toll_count)} tolls · ${count(v.trips)} trips` })), money),
+          tip: `${unitName(v.vehicle_id)}\n${money(v.cost)} · ${count(v.toll_count)} tolls · ${count(v.trips)} trips` })), dollars),
           { link: `<a href="#/units">All units →</a>` })}
-        ${card("Top roads by cost", barChart(ins.by_road.slice(0, 8).map(roadBar), money), { link: `<a href="#/roads">All roads →</a>` })}
+        ${card("Top roads by cost", barChart(ins.by_road.slice(0, 8).map(roadBar), dollars), { link: `<a href="#/roads">All roads →</a>` })}
         ${card("Tolls by hour", hourChart(ins.by_hour), { note: "The truck's local time" })}
-        ${card("Cost by state", barChart(ins.by_state.slice(0, 8).map(stateBar), money), { link: `<a href="#/roads?tab=states">All states →</a>` })}
+        ${card("Cost by state", barChart(ins.by_state.slice(0, 8).map(stateBar), dollars), { link: `<a href="#/roads?tab=states">All states →</a>` })}
       </div>`,
     ready() { if (ins.by_plaza.length) tollMap(ins.by_plaza); },
   };
+}
+
+/** What the express switch does to the dashboard's totals, in words. */
+function expressNote({ tolls, cost, without_price }) {
+  const some = `<b>${count(tolls)} express-lane ${tolls === 1 ? "toll" : "tolls"}, ${whole(cost)},</b> ${tolls === 1 ? "is" : "are"}`;
+  return `${some} ${state.express ? "included" : "not included"} in these numbers. Express lanes are optional, and the GPS can't show which lane the truck used.${
+    without_price ? ` ${count(without_price)} of them ${without_price === 1 ? "has" : "have"} no price${state.express ? ", so " + (without_price === 1 ? "it counts" : "they count") + " as $0" : ""}.` : ""}`;
 }
 
 /** Every toll plaza passed, with its number of tolls. Plazas close together share one circle until you zoom in. */
@@ -103,12 +115,12 @@ function tollMap(plazas) {
   const circle = (tolls, group) => {
     const size = tolls < 10 ? 28 : tolls < 100 ? 34 : tolls < 1000 ? 42 : 50;
     return L.divIcon({ className: `plaza${group ? " group" : ""}`, iconSize: [size, size],
-      html: tolls < 1000 ? tolls : `${(tolls / 1000).toFixed(1)}K` });
+      html: count(tolls) });
   };
   const groups = L.markerClusterGroup({ maxClusterRadius: 60, showCoverageOnHover: false,
     iconCreateFunction: (group) => circle(sum(group.getAllChildMarkers(), (m) => m.options.tolls), true) });
   groups.addLayers(plazas.map((p) => L.marker([p.lat, p.lng], { icon: circle(p.tolls), tolls: p.tolls, title: p.name })
-    .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.road)}, ${esc(p.state)}<br>${count(p.tolls)} ${p.tolls === 1 ? "toll" : "tolls"} · ${money(p.cost)}`)));
+    .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.road)}, ${esc(p.state)}<br>${count(p.tolls)} ${p.tolls === 1 ? "toll" : "tolls"} · ${whole(p.cost)}`)));
   map.addLayer(groups).fitBounds(groups.getBounds(), { padding: [24, 24] });
 }
 
@@ -173,8 +185,8 @@ const TRIP_COLUMNS = [
   { label: "Duration", cell: (t) => hours(t.start_time, t.end_time) },
   { label: "Distance", sort: "distance_km", num: true, cell: (t) => km(t.distance_km ?? t.gps_km) },
   { label: "Tolls", sort: "toll_count", num: true, cell: (t) => t.toll_count ?? "–" },
-  { label: "Toll cost", sort: "toll_cost", num: true, title: "At the tag price", cell: (t) => t.status === "ok" ? money(t.toll_cost) : `<span class="badge warn">Not priced</span>` },
-  { label: "Without a tag", sort: "toll_cost_max", num: true, title: "The higher of the cash and plate prices", cell: (t) => money(t.toll_cost_max) },
+  { label: "Toll cost", sort: "toll_cost", num: true, title: "At the tag price", cell: (t) => t.status === "ok" ? whole(t.toll_cost) : `<span class="badge warn">Not priced</span>` },
+  { label: "Without a tag", sort: "toll_cost_max", num: true, title: "The higher of the cash and plate prices", cell: (t) => whole(t.toll_cost_max) },
 ];
 const TRIP_CSV = ["trip_id", "vehicle_id", "date", "start_time", "end_time", "distance_km", "toll_count", "toll_cost", "toll_cost_max", "currency", "status"];
 
@@ -203,13 +215,15 @@ async function trips(params, unit = "") {
 }
 
 async function trip(id) {
-  const t = await api(`/trips/${encodeURIComponent(id)}`);
+  const t = await api(`/trips/${encodeURIComponent(id)}`, express());
   const notes = [];
   if (t.parts > 1) notes.push(`This trip is ${t.parts} drives joined, so a ticket road isn't cut in the middle.`);
   if (t.open_tickets?.length) notes.push(`A ticket road is still cut: ${t.open_tickets.map(esc).join(", ")}.`);
   if (t.status !== "ok") notes.push("The toll API refused this trip, so it has no tolls and no price.");
   if (t.starts_after_gap) notes.push("The GPS went silent before this trip while the truck was driving. Tolls in that stretch aren't counted.");
-  if (t.express_lane_count) notes.push(`${t.express_lane_count} express-lane toll${t.express_lane_count > 1 ? "s are" : " is"} listed but not counted: the GPS can't show which lane the truck used.`);
+  const lanes = t.express_lane_count;
+  if (lanes) notes.push(`${lanes} express-lane toll${lanes > 1 ? "s are" : " is"} ${state.express ? "counted" : "listed but not counted"}: the GPS can't show which lane the truck used.`);
+  const expressPrice = (x) => !state.express ? "Express lane, not counted" : x.cost == null ? "Express lane, no price" : money(x.cost);
   const kind = (x) => x.express_lane ? "express" : x.toll_type;
   const kindName = { barrier: "Barrier", ticket: "Ticket", express: "Express lane" };
   return {
@@ -218,15 +232,15 @@ async function trip(id) {
     html: `
       <p class="crumbs"><a href="#/trips">Trips</a> / <a href="#/units/${t.vehicle_id}?tab=trips">${esc(unitName(t.vehicle_id))}</a> / ${esc(t.trip_id)}</p>
       <div class="kpis">
-        ${kpi("Toll cost", money(t.toll_cost), "at the tag price", true)}
-        ${kpi("Without a tag", money(t.toll_cost_max), "cash or plate price")}
+        ${kpi("Toll cost", whole(t.toll_cost), "at the tag price", true)}
+        ${kpi("Without a tag", whole(t.toll_cost_max), "cash or plate price")}
         ${kpi("Tolls", t.toll_count ?? "–")}
         ${kpi("Distance", km(t.distance_km ?? t.gps_km))}
         ${kpi("Duration", hours(t.start_time, t.end_time))}
       </div>
       ${notes.map((n) => `<p class="note">${n}</p>`).join("")}
       ${card("Route", `<div id="map"></div><p class="legend">
-        <span><i class="dot start"></i>Start</span><span><i class="dot end"></i>End</span><span><i class="dot"></i>Barrier toll</span><span><i class="dot ticket"></i>Ticket toll (entry to exit)</span><span><i class="dot express"></i>Express lane, not counted</span></p>`, { link: `<button type="button" class="ghost" id="play" hidden>Replay</button>` })}
+        <span><i class="dot start"></i>Start</span><span><i class="dot end"></i>End</span><span><i class="dot"></i>Barrier toll</span><span><i class="dot ticket"></i>Ticket toll (entry to exit)</span><span><i class="dot express"></i>Express lane${state.express ? "" : ", not counted"}</span></p>`, { link: `<button type="button" class="ghost" id="play" hidden>Replay</button>` })}
       ${card("Tolls", table([
         { label: "#", cell: (x) => x.seq },
         { label: "Time (UTC)", cell: (x) => time(x.time) },
@@ -258,7 +272,7 @@ async function trip(id) {
         fillColor: { barrier: "#0e7fb8", ticket: "#d97706", express: "#9aa3b2" }[kind(x)],
       }).bindPopup(`<b>${esc(x.toll_name)}</b><br>${esc(x.road)} · ${time(x.time)} UTC<br>
          Tag ${money(x.cost_tag)} · Cash ${money(x.cost_cash)} · Plate ${money(x.cost_plate)}`)
-        .bindTooltip(`<b>${esc(x.toll_name)}</b><br>${x.express_lane ? "Express lane, not counted" : money(x.cost)}`, { direction: innerWidth < 900 ? "auto" : "top", offset: innerWidth < 900 ? [0, 0] : [0, -10], className: "toll-label" }).addTo(map));
+        .bindTooltip(`<b>${esc(x.toll_name)}</b><br>${x.express_lane ? expressPrice(x) : money(x.cost)}`, { direction: innerWidth < 900 ? "auto" : "top", offset: innerWidth < 900 ? [0, 0] : [0, -10], className: "toll-label" }).addTo(map));
       const group = L.featureGroup([...(road ? [road] : []), ...markers]);
       if (group.getLayers().length) map.fitBounds(group.getBounds(), { padding: [24, 24] });
       else map.setView([39.5, -84], 5);
@@ -365,14 +379,14 @@ function playTrip(map, road, points, tolls, t) {
 const TOLL_COLUMNS = [
   { label: "Time (UTC)", sort: "time", cell: (t) => `<a href="#/trips/${esc(t.trip_id)}">${time(t.time)}</a>` },
   { label: "Unit", sort: "vehicle_id", cell: (t) => unitCell(t.vehicle_id) },
-  { label: "Toll", sort: "toll_name", cell: (t) => `${esc(t.toll_name)}<small>${t.toll_type === "ticket" ? "Ticket, entry to exit" : "Barrier"}</small>` },
+  { label: "Toll", sort: "toll_name", cell: (t) => `${esc(t.toll_name)}<small>${t.express_lane ? "Express lane" : t.toll_type === "ticket" ? "Ticket, entry to exit" : "Barrier"}</small>` },
   { label: "Road", sort: "road", cell: (t) => esc(t.road) },
   { label: "State", sort: "state", cell: (t) => esc(t.state) },
   { label: "Tag", num: true, sort: "cost", cell: (t) => money(t.cost) },
   { label: "Cash", num: true, cell: (t) => money(t.cost_cash) },
   { label: "Plate", num: true, cell: (t) => money(t.cost_plate) },
 ];
-const TOLL_CSV = ["time", "vehicle_id", "trip_id", "toll_name", "road", "state", "agency", "toll_type", "entry_time", "cost_tag", "cost_cash", "cost_plate", "currency"];
+const TOLL_CSV = ["time", "vehicle_id", "trip_id", "toll_name", "road", "state", "agency", "toll_type", "express_lane", "entry_time", "cost_tag", "cost_cash", "cost_plate", "currency"];
 
 async function transactions(params, unit = "") {
   const q = { sort: "time", order: "desc", page: 1, q: "", vehicle: "", road: "", state: "", ...params };
@@ -393,7 +407,7 @@ async function transactions(params, unit = "") {
         ${select("road", "All roads", ins.by_road.map((r) => [r.road, r.road]).sort((a, b) => a[0].localeCompare(b[0])), q.road)}
         ${select("state", "All states", ins.by_state.map((r) => [r.state, stateName(r.state)]).sort((a, b) => a[1].localeCompare(b[1])), q.state)}
         ${q.q || q.road || q.state || (!unit && q.vehicle) ? `<button type="button" class="ghost" id="clear">Clear filters</button>` : ""}
-        <div class="right"><span class="muted">${count(list.total)} tolls · <b>${money(list.total_cost)}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div>
+        <div class="right"><span class="muted">${count(list.total)} tolls · <b>${whole(list.total_cost)}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div>
       </div>
       ${table(unit ? TOLL_COLUMNS.filter((c) => c.label !== "Unit") : TOLL_COLUMNS, list.tolls, { ...q, href: (t) => `#/trips/${t.trip_id}` })}
       ${pager(+q.page, PAGE_SIZE, list.total)}</section>`,
@@ -445,16 +459,16 @@ async function units(params) {
     html: `<section class="card flush">
       <div class="toolbar">
         <input type="search" id="q" placeholder="Search a unit name or ID" aria-label="Search a unit name or ID" value="${esc(q.q)}">
-        <div class="right"><span class="muted">${count(rows.length)} units · <b>${money(sum(rows, (v) => v.cost))}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div>
+        <div class="right"><span class="muted">${count(rows.length)} units · <b>${whole(sum(rows, (v) => v.cost))}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div>
       </div>
       ${table([
         { label: "Unit", sort: "name", cell: (v) => `${unitCell(v.vehicle_id)}${names[v.vehicle_id] ? `<small>${v.vehicle_id}</small>` : ""}` },
         { label: "Type", sort: "type", cell: (v) => esc(axles(v.vehicle_type)) },
         { label: "Trips", sort: "trips", num: true, cell: (v) => count(v.trips) },
         { label: "Tolls", sort: "toll_count", num: true, cell: (v) => count(v.toll_count) },
-        { label: "Toll cost", sort: "cost", num: true, title: "At the tag price", cell: (v) => money(v.cost) },
+        { label: "Toll cost", sort: "cost", num: true, title: "At the tag price", cell: (v) => whole(v.cost) },
         { label: "Share", num: true, title: "Share of the fleet's toll cost", cell: (v) => percent(v.cost, total) },
-        { label: "Without a tag", sort: "cost_max", num: true, title: "The higher of the cash and plate prices", cell: (v) => money(v.cost_max) },
+        { label: "Without a tag", sort: "cost_max", num: true, title: "The higher of the cash and plate prices", cell: (v) => whole(v.cost_max) },
         { label: "Distance", sort: "distance_km", num: true, cell: (v) => km(v.distance_km) },
         { label: "Cost / 100 km", sort: "per100", num: true, cell: (v) => v.distance_km ? money(per100(v)) : "–" },
       ], rows, { ...q, href: (v) => `#/units/${v.vehicle_id}` })}</section>`,
@@ -480,11 +494,11 @@ async function unit(id, params) {
     html: `
       <p class="crumbs"><a href="#/units">Units</a> / ${esc(unitName(id))}</p>
       <div class="kpis">
-        ${kpi("Toll cost", money(v.cost), v.cost ? `number ${fleet.indexOf(v) + 1} of ${fleet.length} in the fleet` : "", true)}
+        ${kpi("Toll cost", whole(v.cost), v.cost ? `number ${fleet.indexOf(v) + 1} of ${fleet.length} in the fleet` : "", true)}
         ${kpi("Tolls", count(v.toll_count), `on ${count(v.trips)} trips`)}
         ${kpi("Distance", km(v.distance_km))}
         ${kpi("Cost per 100 km", v.distance_km ? money(per100(v)) : "–", `fleet average ${money(average)}`)}
-        ${kpi("Extra without a tag", money(v.cost_max - v.cost), "cash or plate price")}
+        ${kpi("Extra without a tag", whole(v.cost_max - v.cost), "cash or plate price")}
       </div>
       ${tabs([["overview", "Overview", `#/units/${id}`], ["trips", "Trips", `#/units/${id}?tab=trips`], ["transactions", "Transactions", `#/units/${id}?tab=transactions`]], tab)}
       ${body.html}`,
@@ -498,8 +512,8 @@ async function unitOverview(id) {
   return { html: `
     ${card("Toll cost per day", dailyChart(ins.by_day), { note: oneDay() ? "" : "Select a day to see only that day" })}
     <div class="grid">
-      ${card("Roads", barChart(ins.by_road.slice(0, 8).map(mine(roadBar, (r) => ({ road: r.road }))), money))}
-      ${card("States", barChart(ins.by_state.slice(0, 8).map(mine(stateBar, (r) => ({ state: r.state }))), money))}
+      ${card("Roads", barChart(ins.by_road.slice(0, 8).map(mine(roadBar, (r) => ({ road: r.road }))), dollars))}
+      ${card("States", barChart(ins.by_state.slice(0, 8).map(mine(stateBar, (r) => ({ state: r.state }))), dollars))}
     </div>` };
 }
 
@@ -521,15 +535,15 @@ async function roads(params) {
       ${tabs([["roads", `Roads (${ins.by_road.length})`, "#/roads"], ["states", `States (${ins.by_state.length})`, "#/roads?tab=states"]], tab)}
       <section class="card flush">
         <div class="toolbar"><span class="muted">Select a row to see its tolls</span>
-          <div class="right"><span class="muted"><b>${money(total)}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div></div>
+          <div class="right"><span class="muted"><b>${whole(total)}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div></div>
         ${table([
           { label: tab === "states" ? "State" : "Road", sort: "label", cell: (r) => `<a href="${esc(link("transactions", filter(r)))}">${esc(label(r))}</a>` },
           ...(tab === "roads" ? [{ label: "States", cell: (r) => r.states.sort().map(esc).join(", ") }] : []),
           { label: "Tolls", sort: "tolls", num: true, cell: (r) => count(r.tolls) },
           { label: "Average toll", sort: "average", num: true, cell: (r) => money(r.cost / r.tolls) },
-          { label: "Toll cost", sort: "cost", num: true, title: "At the tag price", cell: (r) => money(r.cost) },
+          { label: "Toll cost", sort: "cost", num: true, title: "At the tag price", cell: (r) => whole(r.cost) },
           { label: "Share", num: true, cell: (r) => percent(r.cost, total) },
-          { label: "Extra without a tag", sort: "extra", num: true, cell: (r) => money(r.cost_max - r.cost) },
+          { label: "Extra without a tag", sort: "extra", num: true, cell: (r) => whole(r.cost_max - r.cost) },
         ], rows, { ...q, href: (r) => link("transactions", filter(r)), none: "No tolls in these dates." })}</section>`,
     ready() {
       listEvents("roads", { ...q, tab });
@@ -551,17 +565,17 @@ async function savings() {
     sub: "What the same trips cost without a working toll tag",
     html: `
       <div class="kpis">
-        ${kpi("With a tag", money(s.total_cost), "what the fleet should pay", true)}
-        ${kpi("Without a tag", money(s.total_cost_max), "the cash or plate price, whichever is higher")}
-        ${kpi("The tag saves", money(total), `${percent(total, s.total_cost)} on top of the tag price`)}
-        ${first ? kpi("Biggest saving", money(extra(first)), esc(first.road)) : ""}
+        ${kpi("With a tag", whole(s.total_cost), "what the fleet should pay", true)}
+        ${kpi("Without a tag", whole(s.total_cost_max), "the cash or plate price, whichever is higher")}
+        ${kpi("The tag saves", whole(total), `${percent(total, s.total_cost)} on top of the tag price`)}
+        ${first ? kpi("Biggest saving", whole(extra(first)), esc(first.road)) : ""}
       </div>
       <p class="note">These totals assume every truck has a working tag on every road. If a bill shows the plate price, look for a tag that's missing or not read, starting with the roads below.</p>
       <div class="grid">
         ${card("Where a missing tag costs most", barChart(byExtra(ins.by_road).map((r) => ({ ...roadBar(r), value: extra(r),
-          tip: `${r.road}\nTag ${money(r.cost)} · without ${money(r.cost_max)}` })), money), { note: "Extra cost by road" })}
+          tip: `${r.road}\nTag ${money(r.cost)} · without ${money(r.cost_max)}` })), dollars), { note: "Extra cost by road" })}
         ${card("Units with the most to lose", barChart(byExtra(s.by_vehicle).map((v) => ({ label: unitName(v.vehicle_id), value: extra(v), href: `#/units/${v.vehicle_id}`,
-          tip: `${unitName(v.vehicle_id)}\nTag ${money(v.cost)} · without ${money(v.cost_max)}` })), money), { note: "Extra cost by unit" })}
+          tip: `${unitName(v.vehicle_id)}\nTag ${money(v.cost)} · without ${money(v.cost_max)}` })), dollars), { note: "Extra cost by unit" })}
       </div>`,
   };
 }
@@ -576,7 +590,7 @@ async function checks(params) {
     { label: "Unit", cell: (t) => unitCell(t.vehicle_id) },
     { label: "Distance", num: true, cell: (t) => km(t.distance_km ?? t.gps_km) },
     { label: "Tolls counted", num: true, cell: (t) => t.toll_count ?? "–" },
-    { label: "Toll cost", num: true, cell: (t) => t.status === "ok" ? money(t.toll_cost) : `<span class="badge warn">Not priced</span>` },
+    { label: "Toll cost", num: true, cell: (t) => t.status === "ok" ? whole(t.toll_cost) : `<span class="badge warn">Not priced</span>` },
   ], rows, { href: (t) => `#/trips/${t.trip_id}`, none });
   const section = (id, title, text, body, note = "") => `<div id="${id}">${card(title, `<p class="check-text">${text}</p>${body}`, { note })}</div>`;
   return {
@@ -588,13 +602,13 @@ async function checks(params) {
         table([
           { label: "Road", cell: (r) => esc(r.road) }, { label: "Trucks", cell: (r) => esc(axles(r.vehicle_type)) },
           { label: "Tolls", num: true, cell: (r) => count(r.tolls) },
-          { label: "Price now", num: true, cell: (r) => money(r.cost) },
+          { label: "Price now", num: true, cell: (r) => whole(r.cost) },
           { label: "If tall (estimate)", num: true, cell: (r) => dollars(r.tall) },
           { label: "Difference", num: true, cell: (r) => `<b>+${dollars(r.tall - r.cost)}</b>` },
         ], tall, { none: "No tolls on these roads in these dates." }))}
       ${section("eastgate", "Eastgate charged eastbound",
         `The Ohio Turnpike's Eastgate plaza has only charged westbound trucks since April 2024, but the toll engine still charges both ways. <b>To fix:</b> leave these out when you compare with a bill.`,
-        eastgate ? `<p><b>${count(eastgate.tolls)} tolls, ${money(eastgate.cost)}</b> shouldn't be there. <a href="${link("transactions", { q: "Eastgate" })}">See all Eastgate tolls →</a></p>` : empty("None in these dates."))}
+        eastgate ? `<p><b>${count(eastgate.tolls)} tolls, ${whole(eastgate.cost)}</b> shouldn't be there. <a href="${link("transactions", { q: "Eastgate" })}">See all Eastgate tolls →</a></p>` : empty("None in these dates."))}
       ${section("gps", "GPS lost while driving",
         "The GPS went silent before each of these trips and came back somewhere else. Tolls in between aren't counted, so the real cost may be higher. On 7 and 14 October 2026, many trucks lost GPS at the same time.",
         tripTable(gpsLost.trips, "None in these dates."), `${count(gpsLost.total)} trips`)}
@@ -698,10 +712,18 @@ function setRanges(ranges) {
   state.ranges = mergeRanges(ranges);
   localStorage.setItem("dates", JSON.stringify(state.ranges));
   openDates(false);
-  // new dates start a list again from page 1
-  if (/[?&]page=/.test(location.hash)) location.hash = location.hash.replace(/([?&])page=\d+/, "$1page=1");
-  render();
+  startAgain();
 }
+function startAgain() {  // other dates or other tolls start a list again from page 1
+  const first = location.hash.replace(/([?&])page=\d+/, "$1page=1");
+  if (first === location.hash) render();
+  else location.hash = first;  // a new address renders by itself
+}
+$("#express").onchange = (e) => {
+  state.express = e.target.checked;
+  localStorage.setItem("express", state.express);
+  startAgain();
+};
 $("#date-button").onclick = () => openDates(panel.hidden);
 $("#add-range").onclick = addDateRow;
 panel.oninput = showPanelTotal;
@@ -717,5 +739,6 @@ $("#shade").onclick = () => document.body.classList.remove("menu-open");
 
 // ---------- start ----------
 state.ranges = JSON.parse(localStorage.getItem("dates")) || state.ranges;
+state.express = $("#express").checked = localStorage.getItem("express") === "true";
 window.addEventListener("hashchange", render);
 fetch("unit-names.json").then((r) => r.json()).then((n) => { names = n; }).catch(() => {}).finally(render);

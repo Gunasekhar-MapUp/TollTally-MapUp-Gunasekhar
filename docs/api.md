@@ -15,20 +15,20 @@ browser ──> nginx :8080 ──/api/*──> cargo-lambda emulator :9000 ─�
 
 | Endpoint | Function | What it returns |
 |---|---|---|
-| `GET /summary?from=&to=` | `summary` | Total toll cost, tolls, trips, and cost per vehicle |
-| `GET /vehicles?from=&to=` | `vehicles` | Each vehicle with its trips, tolls and cost (all 71, even one with no trips) |
-| `GET /vehicles/{id}/trips?from=&to=` | `vehicle_trips` | That vehicle's trips, in time order |
-| `GET /trips/{id}` | `trip` | One trip: the road driven, every toll on it, and the costs |
-| `GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&sort=&order=&page=&page_size=` | `tolls` | The tolls passed, filtered and sorted, a page at a time (in time order unless you sort) |
-| `GET /trips?vehicle=&from=&to=&tolled=&check=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
-| `GET /insights?from=&to=&vehicle=` | `insights` | Extra: cost by road and state, tolls by hour of day, cost per day, every toll plaza for the map, and prices worth checking |
+| `GET /summary?from=&to=&express=` | `summary` | Total toll cost, tolls, trips, and cost per vehicle |
+| `GET /vehicles?from=&to=&express=` | `vehicles` | Each vehicle with its trips, tolls and cost (all 71, even one with no trips) |
+| `GET /vehicles/{id}/trips?from=&to=&express=` | `vehicle_trips` | That vehicle's trips, in time order |
+| `GET /trips/{id}?express=` | `trip` | One trip: the road driven, every toll on it, and the costs |
+| `GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&express=&sort=&order=&page=&page_size=` | `tolls` | The tolls passed, filtered and sorted, a page at a time (in time order unless you sort) |
+| `GET /trips?vehicle=&from=&to=&tolled=&check=&express=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
+| `GET /insights?from=&to=&vehicle=&express=` | `insights` | Extra: cost by road and state, tolls by hour of day, cost per day, every toll plaza for the map, and prices worth checking |
 
 ## Rules every endpoint follows
 
 - **Dates.** `from` and `to` are UTC days (`2026-10-16`), and both are included. Leave them out for all the data. A trip, and every toll on it, belongs to **the day the trip starts**, which is the same rule `results/daily_summary.csv` uses. So a trip that crosses midnight counts once, on its first day.
 - **Several date ranges.** `dates=2026-11-01..2026-11-10,2026-12-01..2026-12-03` replaces `from` and `to` on every endpoint that takes them. A day in two ranges counts once. A range that ends before it starts, or `dates` together with `from` or `to`, is a 400. The dashboard's date filter uses it when you add a second range. Example: those two ranges give 959 tolls and $8,711.76.
 - **Money.** `cost` / `toll_cost` is the **tag** price (`ASSUMPTIONS.md` #4). `cost_max` / `toll_cost_max` is the highest of tag, cash and plate. Totals are rounded to the cent. `currencies` lists the currencies the money is in: only USD in this data. The one Canadian trip has no tolls.
-- **Express lanes** (optional lanes, `express_lane: true`) appear on their trip, but are never counted in a cost or a toll count (`ASSUMPTIONS.md` #11). `/tolls` leaves them out, so its `total` and `total_cost` match `/summary` for the same dates.
+- **Express lanes** (optional lanes, `express_lane: true`) always appear on their trip, but aren't counted in a cost or a toll count (`ASSUMPTIONS.md` #11). **`express=true` counts them**, on every endpoint: the dashboard's "Express lanes" switch uses it. A trip without express lanes keeps its numbers. For all the data, 7,151 tolls and $66,747.33 become 7,332 tolls and $67,887.00. That's 181 more tolls and $1,139.67; 51 of them have no price and add $0. `/tolls` follows the same rule, so its `total` and `total_cost` match `/summary` for the same dates.
 - **Times** are UTC, in ISO 8601 (`2026-10-16T18:38:19Z`). The one exception is the hour in `/insights`, which is the truck's local time.
 - **Pages.** `page` starts at 1. `page_size` defaults to 100, and the most is 1,000.
 - **Errors** are JSON with a status code:
@@ -46,13 +46,14 @@ The examples are real answers, with long lists cut to one or two items.
   "from": "2026-10-16", "to": "2026-10-16",
   "trips": 139, "trips_not_priced": 0, "toll_count": 151, "currencies": ["USD"],
   "total_cost": 1423.28, "total_cost_max": 1772.28, "distance_km": 35720.5, "vehicles": 44,
+  "express_lanes": { "tolls": 1, "cost": 0, "without_price": 1 },
   "by_vehicle": [
     { "vehicle_id": "924478703646033", "trips": 2, "toll_count": 7, "cost": 192.54, "cost_max": 265.33 },
     { "vehicle_id": "931400825880302", "trips": 4, "toll_count": 13, "cost": 192.05, "cost_max": 207.8 }
   ]
 }
 ```
-`vehicles` counts the vehicles with a trip in the range. `trips_not_priced` counts the trips the API couldn't price (3 in all the data). `by_vehicle` is sorted by cost, highest first.
+`vehicles` counts the vehicles with a trip in the range. `trips_not_priced` counts the trips the API couldn't price (3 in all the data). `by_vehicle` is sorted by cost, highest first. `express_lanes` is the same with or without `express=true`: the express-lane tolls in these dates, their cost, and how many have no price.
 
 ### `GET /vehicles?from=2026-10-01&to=2026-10-31`
 ```json
@@ -154,7 +155,7 @@ The examples are real answers, with long lists cut to one or two items.
 
 The dashboard, the API and the database show the same numbers. These are 3 numbers from the Dashboard page, and the database query behind each one. I ran them in `mongosh` against the `tolltally` database. Each one is what the `summary` function runs, without the other fields. The example is October (`2026-10-01` to `2026-10-31`).
 
-**1. Total toll cost: $28,044.26** (the first figure on the Dashboard page; also the total on the Units and Transactions pages)
+**1. Total toll cost: $28,044.26** (the first figure on the Dashboard page, shown as $28,044 with the exact amount on hover; also the total on the Units and Transactions pages)
 ```js
 db.trips.aggregate([
   { $match: { date: { $gte: "2026-10-01", $lte: "2026-10-31" } } },

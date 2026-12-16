@@ -168,9 +168,43 @@ pub fn toll_fields() -> Document {
     }
 }
 
-/// Express-lane tolls are optional lanes: listed on a trip, but never counted (see ASSUMPTIONS.md #11).
-pub fn paid_only() -> Document {
-    doc! { "express_lane": { "$ne": true } }
+/// Express lanes are optional lanes, and the GPS can't show if the truck used them. So their tolls are listed on a
+/// trip but not counted, unless the request says `express=true` (see ASSUMPTIONS.md #11).
+pub fn count_express(req: &Request) -> Result<bool, ApiError> {
+    match param(req, "express").as_deref() {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        Some(_) => Err(ApiError::bad_request("express must be true or false")),
+    }
+}
+
+/// The filter for queries on `tolls`: the tolls that count.
+pub fn counted_tolls(req: &Request) -> Result<Document, ApiError> {
+    Ok(if count_express(req)? { doc! {} } else { doc! { "express_lane": { "$ne": true } } })
+}
+
+/// The stages for queries on `trips`. A trip is saved with its totals without express lanes, so with `express=true`
+/// these stages add its express-lane tolls. A trip that has none keeps its totals.
+pub fn add_express(req: &Request) -> Result<Vec<Document>, ApiError> {
+    if !count_express(req)? {
+        return Ok(vec![]);
+    }
+    let plus = |total: &str, extra: &str| doc! { "$add": [total, { "$ifNull": [{ "$first": extra }, 0] }] };
+    Ok(vec![
+        doc! { "$lookup": {
+            "from": "tolls", "localField": "_id", "foreignField": "trip_id", "as": "express",
+            "pipeline": [
+                { "$match": { "express_lane": true } },
+                { "$group": { "_id": null, "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" }, "cost_max": { "$sum": "$cost_max" } } },
+            ],
+        } },
+        doc! { "$set": {
+            "toll_count": plus("$toll_count", "$express.tolls"),
+            "toll_cost": { "$round": [plus("$toll_cost", "$express.cost"), 2] },
+            "toll_cost_max": { "$round": [plus("$toll_cost_max", "$express.cost_max"), 2] },
+        } },
+        doc! { "$unset": "express" },
+    ])
 }
 
 /// `?name=value` as an exact match on `field`, or nothing when the parameter is missing.
@@ -269,6 +303,18 @@ mod tests {
         assert_eq!(sorting(&request(&[]), &allowed, "time", "desc").unwrap().2, doc! { "time": -1, "_id": 1 });
         assert!(sorting(&request(&[("sort", "$where")]), &allowed, "time", "desc").is_err());
         assert!(sorting(&request(&[("order", "up")]), &allowed, "time", "desc").is_err());
+    }
+
+    #[test]
+    fn express_lanes_count_only_when_asked() {
+        for query in [vec![], vec![("express", "false")]] {
+            assert_eq!(counted_tolls(&request(&query)).unwrap(), doc! { "express_lane": { "$ne": true } });
+            assert!(add_express(&request(&query)).unwrap().is_empty());
+        }
+        let on = request(&[("express", "true")]);
+        assert_eq!(counted_tolls(&on).unwrap(), doc! {});
+        assert_eq!(add_express(&on).unwrap().len(), 3);
+        assert!(counted_tolls(&request(&[("express", "yes")])).is_err());
     }
 
     #[test]

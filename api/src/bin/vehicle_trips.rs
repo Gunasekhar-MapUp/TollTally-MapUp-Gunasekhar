@@ -1,9 +1,9 @@
-//! GET /vehicles/{id}/trips?from=&to= : one vehicle's trips, in time order.
+//! GET /vehicles/{id}/trips?from=&to=&express= : one vehicle's trips, in time order.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::{Document, doc};
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, and, date_filter, param, path_param, serve, trip_fields};
+use tolltally_api::{ApiError, add_express, aggregate, and, date_filter, param, path_param, serve, trip_fields};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -16,12 +16,10 @@ async fn vehicle_trips(db: Database, req: Request) -> Result<Value, ApiError> {
         return Err(ApiError::not_found(format!("no vehicle {id}")));
     }
     let filter = and(doc! { "vehicle_id": &id }, date_filter(&req)?);
-    let trips = aggregate(&db, "trips", vec![
-        doc! { "$match": filter },
-        doc! { "$sort": { "start_time": 1 } },
-        doc! { "$project": trip_fields() },
-    ])
-    .await?;
+    let mut pipeline = vec![doc! { "$match": filter }];
+    pipeline.extend(add_express(&req)?);
+    pipeline.extend([doc! { "$sort": { "start_time": 1 } }, doc! { "$project": trip_fields() }]);
+    let trips = aggregate(&db, "trips", pipeline).await?;
     Ok(json!({ "vehicle_id": id, "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"),
                "count": trips.len(), "trips": trips }))
 }

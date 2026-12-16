@@ -1,9 +1,10 @@
-//! GET /summary?from=&to= : total toll cost, tolls, trips, and cost per vehicle.
+//! GET /summary?from=&to=&express= : total toll cost, tolls, trips, and cost per vehicle. `express_lanes` is always
+//! there: the express-lane tolls in these dates, whether they're counted in the totals or not.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::doc;
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, date_filter, param, serve};
+use tolltally_api::{ApiError, add_express, aggregate, and, date_filter, param, serve};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -12,8 +13,16 @@ async fn main() -> Result<(), Error> {
 
 async fn summary(db: Database, req: Request) -> Result<Value, ApiError> {
     let filter = date_filter(&req)?;
-    let rows = aggregate(&db, "trips", vec![
-        doc! { "$match": filter },
+    let express = aggregate(&db, "tolls", vec![
+        doc! { "$match": and(doc! { "express_lane": true }, filter.clone()) },
+        doc! { "$group": { "_id": null, "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" },
+                           "without_price": { "$sum": { "$cond": [{ "$eq": ["$cost", null] }, 1, 0] } } } },
+        doc! { "$project": { "_id": 0, "tolls": 1, "cost": { "$round": ["$cost", 2] }, "without_price": 1 } },
+    ])
+    .await?;
+    let mut pipeline = vec![doc! { "$match": filter }];
+    pipeline.extend(add_express(&req)?);
+    pipeline.push(
         doc! { "$facet": {
             "totals": [
                 { "$group": {
@@ -51,8 +60,8 @@ async fn summary(db: Database, req: Request) -> Result<Value, ApiError> {
                 { "$sort": { "cost": -1, "vehicle_id": 1 } },
             ],
         } },
-    ])
-    .await?;
+    );
+    let rows = aggregate(&db, "trips", pipeline).await?;
     let mut answer = rows.into_iter().next().unwrap_or_default();
     let totals = answer["totals"].get(0).cloned().unwrap_or_else(|| {
         json!({ "trips": 0, "trips_not_priced": 0, "toll_count": 0, "total_cost": 0.0, "total_cost_max": 0.0,
@@ -60,6 +69,7 @@ async fn summary(db: Database, req: Request) -> Result<Value, ApiError> {
     });
     let mut out = json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates") });
     out.as_object_mut().unwrap().extend(totals.as_object().cloned().unwrap_or_default());
+    out["express_lanes"] = express.into_iter().next().unwrap_or_else(|| json!({ "tolls": 0, "cost": 0.0, "without_price": 0 }));
     out["by_vehicle"] = answer["by_vehicle"].take();
     Ok(out)
 }
