@@ -78,6 +78,8 @@ async function dashboard() {
             <span><b>${title}</b><small>${text}</small></span><span class="amount">${amount}</span></a></li>`).join("")}</ul>`
           : empty("Nothing to check in these dates."))}
       </div>
+      ${card("Toll map", ins.by_plaza.length ? `<div id="toll-map"></div>` : empty("No tolls in these dates."),
+        { note: ins.by_plaza.length ? `${count(ins.by_plaza.length)} toll plazas. The numbers are tolls: click a circle to zoom in` : "" })}
       <div class="grid">
         ${card("Top units by cost", barChart(paying.slice(0, 8).map((v) => ({
           label: unitName(v.vehicle_id), value: v.cost, href: `#/units/${v.vehicle_id}`,
@@ -87,7 +89,35 @@ async function dashboard() {
         ${card("Tolls by hour", hourChart(ins.by_hour), { note: "The truck's local time" })}
         ${card("Cost by state", barChart(ins.by_state.slice(0, 8).map(stateBar), money), { link: `<a href="#/roads?tab=states">All states →</a>` })}
       </div>`,
+    ready() { if (ins.by_plaza.length) tollMap(ins.by_plaza); },
   };
+}
+
+/** Every toll plaza passed, with its number of tolls. Plazas close together share one circle until you zoom in. */
+function tollMap(plazas) {
+  const map = openMap("toll-map");
+  // This map is in the middle of a long page, so the wheel scrolls past it until the mouse is moved over the map.
+  map.scrollWheelZoom.disable();
+  map.on("mousemove", ({ originalEvent: e }) => (e.movementX || e.movementY) && map.scrollWheelZoom.enable());
+  map.on("mouseout", () => map.scrollWheelZoom.disable());
+  const circle = (tolls, group) => {
+    const size = tolls < 10 ? 28 : tolls < 100 ? 34 : tolls < 1000 ? 42 : 50;
+    return L.divIcon({ className: `plaza${group ? " group" : ""}`, iconSize: [size, size],
+      html: tolls < 1000 ? tolls : `${(tolls / 1000).toFixed(1)}K` });
+  };
+  const groups = L.markerClusterGroup({ maxClusterRadius: 60, showCoverageOnHover: false,
+    iconCreateFunction: (group) => circle(sum(group.getAllChildMarkers(), (m) => m.options.tolls), true) });
+  groups.addLayers(plazas.map((p) => L.marker([p.lat, p.lng], { icon: circle(p.tolls), tolls: p.tolls, title: p.name })
+    .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.road)}, ${esc(p.state)}<br>${count(p.tolls)} ${p.tolls === 1 ? "toll" : "tolls"} · ${money(p.cost)}`)));
+  map.addLayer(groups).fitBounds(groups.getBounds(), { padding: [24, 24] });
+}
+
+function openMap(id) {
+  const map = L.map(id);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  return map;
 }
 
 const roadBar = (r) => ({ label: r.road, value: r.cost, href: link("transactions", { road: r.road }), tip: `${r.road}\n${money(r.cost)} · ${count(r.tolls)} tolls` });
@@ -207,10 +237,7 @@ async function trip(id) {
         { label: "Plate", num: true, cell: (x) => money(x.cost_plate) },
       ], t.tolls, { none: "No tolls on this trip." }), { flush: true })}`,
     ready() {
-      const map = L.map("map");
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(map);
+      const map = openMap("map");
       const points = t.route?.polyline ? decodePolyline(t.route.polyline) : [];
       if (points.length) L.polyline(points, { color: "#0e7fb8", weight: 4, opacity: 0.25, interactive: false }).addTo(map);  // the whole road, faint
       const road = points.length ? L.polyline(points, { color: "#0e7fb8", weight: 4 }).addTo(map) : null;  // the part driven so far

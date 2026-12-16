@@ -21,7 +21,7 @@ browser ──> nginx :8080 ──/api/*──> cargo-lambda emulator :9000 ─�
 | `GET /trips/{id}` | `trip` | One trip: the road driven, every toll on it, and the costs |
 | `GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&sort=&order=&page=&page_size=` | `tolls` | The tolls passed, filtered and sorted, a page at a time (in time order unless you sort) |
 | `GET /trips?vehicle=&from=&to=&tolled=&check=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
-| `GET /insights?from=&to=&vehicle=` | `insights` | Extra: cost by road and state, tolls by hour of day, cost per day, and prices worth checking |
+| `GET /insights?from=&to=&vehicle=` | `insights` | Extra: cost by road and state, tolls by hour of day, cost per day, every toll plaza for the map, and prices worth checking |
 
 ## Rules every endpoint follows
 
@@ -140,10 +140,12 @@ The examples are real answers, with long lists cut to one or two items.
   "by_road": [ { "road": "Pennsylvania Tpke", "states": ["PA"], "tolls": 338, "cost": 4506.17, "cost_max": "…" }, "…" ],
   "by_state": [ { "state": "PA", "tolls": "…", "cost": "…", "cost_max": "…" }, "…" ],
   "by_hour": [ { "hour": 0, "tolls": 65, "cost": 479.26 }, { "hour": 1, "tolls": 67, "cost": 642.73 } ],
-  "by_day":  [ { "date": "2026-10-01", "trips": 142, "tolls": 83, "cost": 565.37 }, { "date": "2026-10-02", "trips": 131, "tolls": 72, "cost": 799.21 } ]
+  "by_day":  [ { "date": "2026-10-01", "trips": 142, "tolls": 83, "cost": 565.37 }, { "date": "2026-10-02", "trips": 131, "tolls": 72, "cost": 799.21 } ],
+  "by_plaza": [ { "name": "…", "road": "…", "state": "IL", "lat": "…", "lng": "…", "tolls": "…", "cost": "…", "cost_max": "…" }, "…" ]
 }
 ```
 - `by_road` and `by_state` list every one, the most expensive first.
+- `by_plaza` is one row per place, for the Dashboard's toll map. A ticket toll is placed at its exit. Its tolls and costs add up to the totals in `/summary`.
 - `by_height` is the cost on the roads that charge more for tall trucks, by road and truck type.
 - `eastbound_eastgate` counts the Eastgate tolls (Ohio) of trucks going east, which the Turnpike doesn't charge. A truck counts as going east if it also pays Gateway, which is only charged eastbound, on the same trip. It finds the same 43 tolls ($280.75) as the GPS direction in `scripts/check_ohio_prices.py`.
 - `by_hour` is in the truck's local time: each toll's state gives the time zone (`TIME_ZONES` in `insights.rs`). A few states have two zones; I use the one most of the state is in, so a toll on Indiana's toll road near Chicago is an hour off.

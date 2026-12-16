@@ -62,7 +62,7 @@ The five biggest gaps per vehicle:
 
 ## What's the same
 
-- **The same screens.** An overview with a date filter, cost and toll tiles, cost and tolls by day and top vehicles; a trip list; a list of vehicles with Min and Max; and every toll with its entry, exit, time and prices.
+- **The same screens.** An overview with a date filter, cost and toll tiles, cost and tolls by day, top vehicles, and a map of the toll plazas with nearby ones grouped; a trip list; a list of vehicles with Min and Max; and every toll with its entry, exit, time and prices.
 - **The same tolls and prices.** Both come from the TollGuru API. Where both see the same GPS, they agree to the cent: 28 of 28 tolls on the 5 checked vehicle-days, and 31 of 67 vehicles over three months to the dollar.
 - **The same mistakes, because of that shared engine.** In Ohio, Pennsylvania and New York, both price trucks as low vehicles when the height is unknown, and both charge eastbound trucks at Eastgate, where the Turnpike charges nothing (`docs/tolltally-improvements.md`, ideas 1 and 4).
 

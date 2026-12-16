@@ -1,5 +1,6 @@
 //! GET /insights?from=&to=&vehicle= : things TollTally doesn't show: cost by road and by state (tag, and the cash or
-//! plate price), tolls by hour of the day (the truck's local time), cost per day, and prices worth checking.
+//! plate price), tolls by hour of the day (the truck's local time), cost per day, each toll plaza for the map, and prices
+//! worth checking.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::{Bson, doc};
@@ -52,6 +53,13 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
                 { "$sort": { "cost": -1, "_id": 1 } },
                 { "$project": and(doc! { "state": "$_id" }, rounded()) },
             ],
+            // For the map: one row per place. A ticket toll is placed at its exit, so it has the exit's name.
+            "by_plaza": [
+                { "$group": and(doc! { "_id": { "lat": "$lat", "lng": "$lng" }, "road": { "$min": "$road" }, "state": { "$min": "$state" },
+                                       "name": { "$min": { "$ifNull": ["$exit_name", "$toll_name"] } } }, money()) },
+                { "$sort": { "tolls": -1, "_id": 1 } },
+                { "$project": and(doc! { "name": 1, "road": 1, "state": 1, "lat": "$_id.lat", "lng": "$_id.lng" }, rounded()) },
+            ],
             // Roads that charge by height as well as axles. Gateway doesn't: it's the same price for every height.
             "by_height": [
                 { "$match": { "road": { "$in": ["Ohio Tpke", "Pennsylvania Tpke", "New York State Thruway"] },
@@ -92,6 +100,6 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
     .await?;
     let mut tolls = tolls.into_iter().next().unwrap_or_default();
     Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"), "by_road": tolls["by_road"].take(),
-               "by_state": tolls["by_state"].take(), "by_hour": tolls["by_hour"].take(), "by_day": by_day,
+               "by_state": tolls["by_state"].take(), "by_hour": tolls["by_hour"].take(), "by_day": by_day, "by_plaza": tolls["by_plaza"].take(),
                "by_height": tolls["by_height"].take(), "eastbound_eastgate": tolls["eastbound_eastgate"].get_mut(0).map(Value::take) }))
 }
