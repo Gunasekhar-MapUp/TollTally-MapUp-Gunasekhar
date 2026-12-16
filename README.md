@@ -1,8 +1,12 @@
 # TollTally (mini)
 
-I'm building a small version of MapUp's TollTally: fleet GPS → trips → TollGuru GPS Tracks API → tolls per vehicle, trip and day.
+This is a small version of MapUp's TollTally: fleet GPS → trips → TollGuru GPS Tracks API → tolls per vehicle, trip and day.
 
-**Where I am: Day 4.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. I've run it on all the data: 71 trucks, 11,072 trips, 7,151 tolls, $66,747.33 tag (`docs/pipeline.md`). With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`), and 5 vehicle-days match TollTally toll for toll (`docs/accuracy.md`). A Rust serverless API (AWS Lambda functions, run locally by cargo-lambda) serves the results to a TollTally-style dashboard (`docs/api.md`).
+**What it does.** The pipeline splits GPS into trips, sends each trip to the API, joins trips that would cut a ticket road, and saves trips and tolls in MongoDB and `results/`. I've run it on all the data: 71 trucks, 11,072 trips, 7,151 tolls, $66,747.33 tag (`docs/pipeline.md`). With toll-aware joins my trips match a whole-day request to the cent (`docs/splitting.md`), and 5 vehicle-days match TollTally toll for toll (`docs/accuracy.md`). A Rust serverless API (AWS Lambda functions, run locally by cargo-lambda) serves the results to a TollTally-style dashboard (`docs/api.md`).
+
+**What I'd improve in TollTally:** my top 5 ideas, with proof, are in `docs/tolltally-improvements.md`. The first one: when a truck's height is unknown, tolls in Ohio, Pennsylvania and New York are priced as if it were a low vehicle. For this fleet that's about $7,000 too little, 11% of the bill.
+
+**Bonus:** what happens to a toll when the GPS goes silent is in `docs/bonus-gps-gaps.md`.
 
 ## Start everything (one command)
 
@@ -90,14 +94,17 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/snapshot.py` | Exports MongoDB to `data/snapshot/` and imports it again (routes simplified to about 10 m) |
 | `scripts/compare_tolltally_dashboard.py` | Compares my tolls with what TollTally's dashboard showed on 14 Dec (`docs/tolltally-dashboard-2026-12-14.json`): fleet, month, day and vehicle. Writes `results/tolltally_dashboard_check.md` |
 | `scripts/tolltally_check.py` | Compares my results with numbers read from TollTally, toll by toll and day by day, and writes `results/tolltally_check.md` |
+| `scripts/check_ohio_prices.py` | Compares my Ohio Turnpike tolls with the Turnpike's own fares (`docs/ohio-turnpike-fares-2026-12-16.json`): vehicle class, and eastbound Eastgate tolls |
+| `scripts/height_test.py` | Prices 11 trips with and without a truck height, and estimates the effect on the fleet |
+| `scripts/gps_gaps.py`, `scripts/gps_outage.py` | The GPS gap tests in `docs/bonus-gps-gaps.md` |
 | `scripts/check_numbers.py` | Checks that MongoDB, the API and `results/daily_summary.csv` give the same totals |
 | `api/` | My serverless API: one Rust Lambda function per endpoint (`src/bin/`), shared code in `src/lib.rs`, routes in `Cargo.toml` (`docs/api.md`) |
-| `dashboard/` | The web page: `index.html`, `app.js` (pages, map) and `style.css`, with no build step |
+| `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (pages, map, router), `ui.js` (charts, tables, CSV export), `style.css`, and `unit-names.json` (TollTally's names for 67 of the trucks) |
 | `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
 | `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day) |
 | `tests/` | Tests for my trip rule and toll-aware joins |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
-| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`) |
+| `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`), and my 5 ideas for TollTally (`tolltally-improvements.md`) |
 | `updates/day-N.md` | My daily notes |
 
 ## How I store the data

@@ -1,0 +1,277 @@
+[
+ {
+  "vehicle_id": "986471505243985",
+  "vehicle_type": "5AxlesTruck",
+  "from": "2026-10-05T07:29:56Z",
+  "to": "2026-10-06T00:01:46Z",
+  "km": 285,
+  "known": [
+   [
+    "55 - Lackawanna Toll -> 61 - Ripley",
+    15.87
+   ],
+   [
+    "75 - New Stanton -> 161 - Breezewood",
+    27.03
+   ],
+   [
+    "M35 - Mainline Toll Plaza",
+    8.2
+   ],
+   [
+    "M35 - Mainline Toll Plaza",
+    8.2
+   ]
+  ],
+  "found": [
+   [
+    "55 - Lackawanna Toll -> 61 - Ripley",
+    15.87
+   ]
+  ]
+ },
+ {
+  "vehicle_id": "924478703646033",
+  "vehicle_type": "5AxlesTruck",
+  "from": "2026-10-21T07:25:30Z",
+  "to": "2026-10-22T00:00:07Z",
+  "km": 138,
+  "known": [],
+  "found": []
+ },
+ {
+  "vehicle_id": "987578488388572",
+  "vehicle_type": "3AxlesTruck",
+  "from": "2026-10-05T07:29:38Z",
+  "to": "2026-10-06T00:00:02Z",
+  "km": 185,
+  "known": [],
+  "found": []
+ },
+ {
+  "vehicle_id": "962092268308837",
+  "vehicle_type": "5AxlesTruck",
+  "from": "2026-11-12T07:26:49Z",
+  "to": "2026-11-13T00:02:00Z",
+  "km": 443,
+  "known": [],
+  "found": [
+   [
+    "M52 - Mainline Toll Plaza",
+    10.82
+   ],
+   [
+    "M55 - Mainline Toll Plaza",
+    3.88
+   ]
+  ]
+ },
+ {
+  "vehicle_id": "921744111967402",
+  "vehicle_type": "5AxlesTruck",
+  "from": "2026-11-16T07:27:55Z",
+  "to": "2026-11-17T00:00:03Z",
+  "km": 234,
+  "known": [
+   [
+    "1 - Westpoint",
+    5.72
+   ],
+   [
+    "31 - Valparaiso -> 24 - Portage",
+    9.58
+   ],
+   [
+    "Chicago Skyway",
+    47.2
+   ]
+  ],
+  "found": [
+   [
+    "1 - Westpoint",
+    5.72
+   ],
+   [
+    "17 - Gary East",
+    6.21
+   ],
+   [
+    "Chicago Skyway",
+    47.2
+   ]
+  ]
+ },
+ {
+  "vehicle_id": "900727225836562",
+  "vehicle_type": "3AxlesTruck",
+  "from": "2026-09-30T07:27:49Z",
+  "to": "2026-10-01T00:00:03Z",
+  "km": 608,
+  "known": [],
+  "found": []
+ },
+ {
+  "vehicle_id": "936995532618185",
+  "vehicle_type": "3AxlesTruck",
+  "from": "2026-09-25T07:27:23Z",
+  "to": "2026-09-26T00:02:11Z",
+  "km": 422,
+  "known": [
+   [
+    "29 - Touhy Mainline",
+    6
+   ],
+   [
+    "35 - Cermak Mainline (22nd St)",
+    4.75
+   ],
+   [
+    "39 - 83rd St Mainline",
+    4.75
+   ],
+   [
+    "41 - 163rd St Mainline",
+    4.75
+   ],
+   [
+    "73 - Army Trail Road Mainline",
+    4.75
+   ],
+   [
+    "89 - Boughton Mainline",
+    4.75
+   ]
+  ],
+  "found": [
+   [
+    "43 - I-80 WB",
+    3.55
+   ],
+   [
+    "99 - Spring Creek Mainline",
+    9.55
+   ]
+  ]
+ },
+ {
+  "vehicle_id": "931107816676141",
+  "vehicle_type": "5AxlesTruck",
+  "from": "2026-10-11T07:29:48Z",
+  "to": "2026-10-12T00:01:41Z",
+  "km": 830,
+  "known": [
+   [
+    "Andover 21st | Wichita K-96",
+    0.58
+   ],
+   [
+    "Cassoday K-177 | El Dorado US-77",
+    2.3
+   ],
+   [
+    "Council Grove US-56 | Emporia",
+    2.88
+   ],
+   [
+    "Eastern Terminal",
+    3.6
+   ],
+   [
+    "El Dorado US-77 | Andover 21st",
+    2.02
+   ],
+   [
+    "El Dorado US-77 | US-254",
+    0.72
+   ],
+   [
+    "Emporia I-35 | Cassoday K-177",
+    5.04
+   ],
+   [
+    "Haysville-Derby 71st | Mulvane K-53",
+    0.86
+   ],
+   [
+    "Lawrence : US-59",
+    0.29
+   ],
+   [
+    "Lawrence US-59S | Lecompton K-10",
+    0.72
+   ],
+   [
+    "Lecompton K-10 | Topeka I-70 | K-4",
+    2.16
+   ],
+   [
+    "Mulvane K-53 | US-160",
+    2.02
+   ],
+   [
+    "SH 4",
+    4.65
+   ],
+   [
+    "Southern Terminal: Border | US-160",
+    2.74
+   ],
+   [
+    "Tonganoxie-Eudora: 222nd St | Lawrence : US-59",
+    1.15
+   ],
+   [
+    "Topeka I-470 | Council Grove US-56",
+    4.32
+   ],
+   [
+    "Topeka K-4 | I-470",
+    0.72
+   ],
+   [
+    "Wichita I-135/I-235 | Haysville-Derby",
+    0.43
+   ],
+   [
+    "Wichita K-15 | I-135/I-235",
+    0.43
+   ],
+   [
+    "Wichita K-96 | US-54 Kellogg",
+    0.43
+   ],
+   [
+    "Wichita US-54 | K-15",
+    0.72
+   ]
+  ],
+  "found": [
+   [
+    "Oklahoma City",
+    22.12
+   ],
+   [
+    "Vinita-US 60",
+    22.12
+   ]
+  ]
+ },
+ {
+  "vehicle_id": "933819023964401",
+  "vehicle_type": "3AxlesTruck",
+  "from": "2026-10-23T07:28:45Z",
+  "to": "2026-10-24T00:00:03Z",
+  "km": 467,
+  "known": [],
+  "found": []
+ },
+ {
+  "vehicle_id": "956940072034685",
+  "vehicle_type": "3AxlesTruck",
+  "from": "2026-10-27T07:27:21Z",
+  "to": "2026-10-28T00:00:03Z",
+  "km": 758,
+  "known": [],
+  "found": []
+ }
+]

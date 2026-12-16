@@ -22,6 +22,6 @@ async fn vehicle_trips(db: Database, req: Request) -> Result<Value, ApiError> {
         doc! { "$project": trip_fields() },
     ])
     .await?;
-    Ok(json!({ "vehicle_id": id, "from": param(&req, "from"), "to": param(&req, "to"),
+    Ok(json!({ "vehicle_id": id, "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"),
                "count": trips.len(), "trips": trips }))
 }

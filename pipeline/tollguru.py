@@ -42,13 +42,17 @@ def request_key(csv_body: str, params: dict) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def build_params(vehicle_id: str, vehicle_type: str) -> dict:
-    """vehicle_id is sent as vehicleName, so every response says which truck it belongs to."""
+def build_params(vehicle_id: str, vehicle_type: str, height_ft: float | None = None) -> dict:
+    """vehicle_id is sent as vehicleName, so every response says which truck it belongs to.
+    Leave height_ft out when it's unknown: some roads price by height (docs/tolltally-improvements.md, idea 1)."""
+    vehicle = {"type": vehicle_type}
+    if height_ft is not None:
+        vehicle["height"] = {"value": height_ft, "unit": "feet"}
     # mapProvider is required: without it the API answers 400 "only osrm is supported".
     return {
         "mapProvider": "osrm",
         "vehicleName": vehicle_id,
-        "vehicle": json.dumps({"type": vehicle_type}, separators=(",", ":")),
+        "vehicle": json.dumps(vehicle, separators=(",", ":")),
     }
 
 
@@ -86,9 +90,10 @@ def _post(params: dict, csv_body: str) -> requests.Response:
     return resp
 
 
-def gps_tracks(csv_body: str, vehicle_id: str, vehicle_type: str, meta: dict | None = None) -> tuple[dict, bool]:
+def gps_tracks(csv_body: str, vehicle_id: str, vehicle_type: str, meta: dict | None = None,
+               height_ft: float | None = None) -> tuple[dict, bool]:
     """Return (response JSON, came_from_cache). meta is stored next to the response for humans."""
-    params = build_params(vehicle_id, vehicle_type)
+    params = build_params(vehicle_id, vehicle_type, height_ft)
     key = request_key(csv_body, params)
     path = API_RESPONSES_DIR / f"{key}.json"
     if path.exists():

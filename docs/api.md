@@ -19,13 +19,14 @@ browser ──> nginx :8080 ──/api/*──> cargo-lambda emulator :9000 ─�
 | `GET /vehicles?from=&to=` | `vehicles` | Each vehicle with its trips, tolls and cost (all 71, even one with no trips) |
 | `GET /vehicles/{id}/trips?from=&to=` | `vehicle_trips` | That vehicle's trips, in time order |
 | `GET /trips/{id}` | `trip` | One trip: the road driven, every toll on it, and the costs |
-| `GET /tolls?vehicle=&from=&to=&page=&page_size=` | `tolls` | The tolls passed, in time order, a page at a time |
-| `GET /trips?vehicle=&from=&to=&tolled=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
-| `GET /insights?from=&to=` | `insights` | Extra: the most expensive roads, tolls by hour of day, and cost per day |
+| `GET /tolls?vehicle=&road=&state=&type=&q=&from=&to=&sort=&order=&page=&page_size=` | `tolls` | The tolls passed, filtered and sorted, a page at a time (in time order unless you sort) |
+| `GET /trips?vehicle=&from=&to=&tolled=&check=&sort=&order=&page=&page_size=` | `trips` | Extra: every vehicle's trips, sorted and filtered, for the dashboard's Trips page |
+| `GET /insights?from=&to=&vehicle=` | `insights` | Extra: cost by road and state, tolls by hour of day, cost per day, and prices worth checking |
 
 ## Rules every endpoint follows
 
 - **Dates.** `from` and `to` are UTC days (`2026-10-16`), and both are included. Leave them out for all the data. A trip, and every toll on it, belongs to **the day the trip starts**, which is the same rule `results/daily_summary.csv` uses. So a trip that crosses midnight counts once, on its first day.
+- **Several date ranges.** `dates=2026-11-01..2026-11-10,2026-12-01..2026-12-03` replaces `from` and `to` on every endpoint that takes them. A day in two ranges counts once. A range that ends before it starts, or `dates` together with `from` or `to`, is a 400. The dashboard's date filter uses it when you add a second range. Example: those two ranges give 959 tolls and $8,711.76.
 - **Money.** `cost` / `toll_cost` is the **tag** price (`ASSUMPTIONS.md` #4). `cost_max` / `toll_cost_max` is the highest of tag, cash and plate. Totals are rounded to the cent. `currencies` lists the currencies the money is in: only USD in this data. The one Canadian trip has no tolls.
 - **Express lanes** (optional lanes, `express_lane: true`) appear on their trip, but are never counted in a cost or a toll count (`ASSUMPTIONS.md` #11). `/tolls` leaves them out, so its `total` and `total_cost` match `/summary` for the same dates.
 - **Times** are UTC, in ISO 8601 (`2026-10-16T18:38:19Z`). The one exception is the hour in `/insights`, which is the truck's local time.
@@ -104,7 +105,7 @@ The examples are real answers, with long lists cut to one or two items.
 ### `GET /tolls?vehicle=911519658998044&from=2026-10-16&to=2026-10-16&page_size=1`
 ```json
 {
-  "total": 14, "total_cost": 77.23, "page": 1, "page_size": 1,
+  "total": 14, "total_cost": 77.23, "total_cost_max": 103.36, "page": 1, "page_size": 1, "sort": "time", "order": "asc",
   "tolls": [
     { "toll_id": "911519658998044_20261016T061623Z_01", "trip_id": "911519658998044_20261016T061623Z",
       "vehicle_id": "911519658998044", "date": "2026-10-16", "seq": 1,
@@ -117,6 +118,8 @@ The examples are real answers, with long lists cut to one or two items.
 }
 ```
 `total` and `total_cost` cover every page. These are Truck 073's 14 tolls and $77.23 on 16 Oct, the same as TollTally (`docs/accuracy.md`). `cost_cash: null` means the road has no cash price.
+- `q` searches the toll's name as plain text. `road`, `state`, `type` (`barrier` or `ticket`) and `vehicle` must match exactly.
+- `sort` is one of `time` (the default), `vehicle_id`, `toll_name`, `road`, `state`, `cost` or `cost_max`.
 
 ### `GET /trips?from=2026-10-16&to=2026-10-16&sort=toll_cost&order=desc&page_size=1`
 ```json
@@ -128,24 +131,28 @@ The examples are real answers, with long lists cut to one or two items.
 - `sort` is one of `start_time` (the default), `vehicle_id`, `distance_km`, `toll_count`, `toll_cost` or `toll_cost_max`.
 - `order` is `desc` (the default) or `asc`.
 - `tolled=true` keeps only trips with tolls, and `vehicle=` keeps one vehicle.
+- `check=not_priced` keeps trips the toll API refused. `check=gps_lost` keeps trips that start after the GPS went silent while driving.
 
 ### `GET /insights?from=2026-10-01&to=2026-10-31`
 ```json
 {
   "from": "2026-10-01", "to": "2026-10-31",
-  "by_road": [ { "road": "Pennsylvania Tpke", "tolls": 338, "cost": 4506.17 }, { "road": "Tri-State Tollway (I-94/I-294/I-80)", "tolls": 518, "cost": 3058.2 } ],
+  "by_road": [ { "road": "Pennsylvania Tpke", "states": ["PA"], "tolls": 338, "cost": 4506.17, "cost_max": "…" }, "…" ],
+  "by_state": [ { "state": "PA", "tolls": "…", "cost": "…", "cost_max": "…" }, "…" ],
   "by_hour": [ { "hour": 0, "tolls": 65, "cost": 479.26 }, { "hour": 1, "tolls": 67, "cost": 642.73 } ],
   "by_day":  [ { "date": "2026-10-01", "trips": 142, "tolls": 83, "cost": 565.37 }, { "date": "2026-10-02", "trips": 131, "tolls": 72, "cost": 799.21 } ]
 }
 ```
-- `by_road` is the 10 most expensive roads.
+- `by_road` and `by_state` list every one, the most expensive first.
+- `by_height` is the cost on the roads that charge more for tall trucks, by road and truck type.
+- `eastbound_eastgate` counts the Eastgate tolls (Ohio) of trucks going east, which the Turnpike doesn't charge. A truck counts as going east if it also pays Gateway, which is only charged eastbound, on the same trip. It finds the same 43 tolls ($280.75) as the GPS direction in `scripts/check_ohio_prices.py`.
 - `by_hour` is in the truck's local time: each toll's state gives the time zone (`TIME_ZONES` in `insights.rs`). A few states have two zones; I use the one most of the state is in, so a toll on Indiana's toll road near Chicago is an hour off.
 
 ## The numbers agree
 
-The dashboard, the API and the database show the same numbers. These are 3 numbers from the dashboard's Overview, and the database query behind each one. I ran them in `mongosh` against the `tolltally` database. Each one is what the `summary` function runs, without the other fields. The example is October (`2026-10-01` to `2026-10-31`).
+The dashboard, the API and the database show the same numbers. These are 3 numbers from the Dashboard page, and the database query behind each one. I ran them in `mongosh` against the `tolltally` database. Each one is what the `summary` function runs, without the other fields. The example is October (`2026-10-01` to `2026-10-31`).
 
-**1. Total toll cost: $28,044.26** (Overview's first tile; also the "in tolls" total on the Vehicles page)
+**1. Total toll cost: $28,044.26** (the first figure on the Dashboard page; also the total on the Units and Transactions pages)
 ```js
 db.trips.aggregate([
   { $match: { date: { $gte: "2026-10-01", $lte: "2026-10-31" } } },
@@ -164,7 +171,7 @@ This counts the toll documents themselves, not the trips' `toll_count`. So it al
 db.trips.countDocuments({ date: { $gte: "2026-10-01", $lte: "2026-10-31" } })   // 3906
 ```
 
-`scripts/check_numbers.py` checks all three automatically, for three date ranges and three sources: MongoDB (the queries above), the API (`/summary`, which the dashboard shows), and `results/daily_summary.csv`:
+`scripts/check_numbers.py` checks all three automatically, for three date ranges, plus four ranges at once (with overlapping days), and three sources: MongoDB (the queries above), the API (`/summary`, which the dashboard shows), and `results/daily_summary.csv`:
 
 ```
 range                     number          MongoDB         API         CSV
@@ -177,5 +184,8 @@ range                     number          MongoDB         API         CSV
 2026-10-16 to 2026-10-16  total_cost     1,423.28    1,423.28    1,423.28
 2026-10-16 to 2026-10-16  toll_count          151         151         151
 2026-10-16 to 2026-10-16  trips               139         139         139
+4 ranges, 21 days         total_cost    10,707.23   10,707.23   10,707.23
+4 ranges, 21 days         toll_count        1,140       1,140       1,140
+4 ranges, 21 days         trips             1,689       1,689       1,689
 All the same.
 ```

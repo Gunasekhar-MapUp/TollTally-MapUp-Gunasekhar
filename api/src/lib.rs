@@ -80,16 +80,42 @@ pub fn path_param(req: &Request, name: &str) -> Result<String, ApiError> {
 
 /// `from` and `to` are UTC days (YYYY-MM-DD), both included. Trips and their tolls belong to the day
 /// the trip starts (the `date` field), the same rule as `results/daily_summary.csv`.
+/// `dates` takes several ranges instead: `dates=2026-11-01..2026-11-10,2026-12-01..2026-12-03`. A day in two
+/// ranges counts once, because the ranges are one `$or` on each trip or toll.
 pub fn date_filter(req: &Request) -> Result<Document, ApiError> {
+    if let Some(list) = param(req, "dates") {
+        if param(req, "from").is_some() || param(req, "to").is_some() {
+            return Err(ApiError::bad_request("use dates, or from and to, not both"));
+        }
+        let ranges = list.split(',').map(one_range).collect::<Result<Vec<_>, _>>()?;
+        return Ok(doc! { "$or": ranges });
+    }
     let mut range = Document::new();
     for (name, op) in [("from", "$gte"), ("to", "$lte")] {
         if let Some(text) = param(req, name) {
-            let day = chrono::NaiveDate::parse_from_str(&text, "%Y-%m-%d")
-                .map_err(|_| ApiError::bad_request(format!("{name} must be a date like 2026-10-16")))?;
-            range.insert(op, day.format("%Y-%m-%d").to_string());
+            range.insert(op, full_date(name, &text)?);
         }
     }
     Ok(if range.is_empty() { doc! {} } else { doc! { "date": range } })
+}
+
+/// One range of `dates`, such as `2026-11-01..2026-11-10`.
+fn one_range(text: &str) -> Result<Document, ApiError> {
+    let (from, to) = text
+        .split_once("..")
+        .ok_or_else(|| ApiError::bad_request("dates must look like 2026-11-01..2026-11-10,2026-12-01..2026-12-03"))?;
+    let (from, to) = (full_date("dates", from)?, full_date("dates", to)?);
+    if from > to {
+        return Err(ApiError::bad_request(format!("{from}..{to} ends before it starts")));
+    }
+    Ok(doc! { "date": { "$gte": from, "$lte": to } })
+}
+
+/// Checks a date and writes it in full, so that comparing dates as text is right.
+fn full_date(name: &str, text: &str) -> Result<String, ApiError> {
+    chrono::NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d")
+        .map(|day| day.format("%Y-%m-%d").to_string())
+        .map_err(|_| ApiError::bad_request(format!("{name} must be a date like 2026-10-16")))
 }
 
 /// `page` (from 1) and `page_size` (default 100, at most 1000), as (skip, limit, page, page_size).
@@ -128,7 +154,7 @@ pub fn trip_fields() -> Document {
     doc! {
         "_id": 0, "trip_id": "$_id", "vehicle_id": 1, "date": 1, "start_time": 1, "end_time": 1,
         "distance_km": 1, "gps_km": 1, "toll_count": 1, "toll_cost": 1, "toll_cost_max": 1,
-        "currency": 1, "status": 1, "parts": 1,
+        "currency": 1, "status": 1, "parts": 1, "starts_after_gap": 1,
     }
 }
 
@@ -145,6 +171,26 @@ pub fn toll_fields() -> Document {
 /// Express-lane tolls are optional lanes: listed on a trip, but never counted (see ASSUMPTIONS.md #11).
 pub fn paid_only() -> Document {
     doc! { "express_lane": { "$ne": true } }
+}
+
+/// `?name=value` as an exact match on `field`, or nothing when the parameter is missing.
+pub fn equals(req: &Request, name: &str, field: &str) -> Document {
+    param(req, name).map_or_else(Document::new, |v| doc! { field: v })
+}
+
+/// `sort` (one of `allowed`) and `order` (asc or desc), with `_id` as the tie-breaker so pages never repeat or skip rows.
+pub fn sorting(req: &Request, allowed: &[&str], field: &str, order: &str) -> Result<(String, String, Document), ApiError> {
+    let field = param(req, "sort").unwrap_or_else(|| field.into());
+    if !allowed.contains(&field.as_str()) {
+        return Err(ApiError::bad_request(format!("sort must be one of {}", allowed.join(", "))));
+    }
+    let order = param(req, "order").unwrap_or_else(|| order.into());
+    let direction = match order.as_str() {
+        "asc" => 1,
+        "desc" => -1,
+        _ => return Err(ApiError::bad_request("order must be asc or desc")),
+    };
+    Ok((field.clone(), order, doc! { field: direction, "_id": 1 }))
 }
 
 /// Adds the fields of `extra` to `filter`.
@@ -189,12 +235,40 @@ mod tests {
     }
 
     #[test]
+    fn dates_takes_several_ranges() {
+        let f = date_filter(&request(&[("dates", "2026-11-01..2026-11-10,2026-12-1..2026-12-3")])).unwrap();
+        assert_eq!(f, doc! { "$or": [
+            { "date": { "$gte": "2026-11-01", "$lte": "2026-11-10" } },
+            { "date": { "$gte": "2026-12-01", "$lte": "2026-12-03" } },
+        ] });
+    }
+
+    #[test]
+    fn bad_ranges_are_a_400() {
+        for dates in ["2026-11-01", "2026-11-01..", "2026-11-10..2026-11-01", "2026-11-01..2026-11-10,", "x..y"] {
+            let ApiError(status, _) = date_filter(&request(&[("dates", dates)])).unwrap_err();
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{dates}");
+        }
+        assert!(date_filter(&request(&[("dates", "2026-11-01..2026-11-10"), ("from", "2026-11-05")])).is_err());
+    }
+
+    #[test]
     fn pages_start_at_one_and_are_capped() {
         assert_eq!(paging(&request(&[])).unwrap(), (0, 100, 1, 100));
         assert_eq!(paging(&request(&[("page", "3"), ("page_size", "50")])).unwrap(), (100, 50, 3, 50));
         assert_eq!(paging(&request(&[("page_size", "5000")])).unwrap().1, 1000);
         assert!(paging(&request(&[("page", "0")])).is_err());
         assert!(paging(&request(&[("page", "two")])).is_err());
+    }
+
+    #[test]
+    fn sorting_is_limited_to_known_fields_and_always_has_a_tie_breaker() {
+        let allowed = ["time", "cost"];
+        let (_, _, by) = sorting(&request(&[("sort", "cost"), ("order", "asc")]), &allowed, "time", "desc").unwrap();
+        assert_eq!(by, doc! { "cost": 1, "_id": 1 });
+        assert_eq!(sorting(&request(&[]), &allowed, "time", "desc").unwrap().2, doc! { "time": -1, "_id": 1 });
+        assert!(sorting(&request(&[("sort", "$where")]), &allowed, "time", "desc").is_err());
+        assert!(sorting(&request(&[("order", "up")]), &allowed, "time", "desc").is_err());
     }
 
     #[test]

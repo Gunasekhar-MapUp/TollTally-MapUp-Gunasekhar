@@ -67,3 +67,22 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - **Restart.** It restarted the emulator without stopping the old one, so the old code kept answering.
 - **Slow first try.** Its first route simplifier for the snapshot was plain Python, and took 10 minutes on a 2.5% sample. With numpy, the whole export takes about 5 minutes.
 - **Stale image.** It said the Rust tests ran, but the image was older than the tests: "0 passed". It rebuilt the image: 6 passed. It had also guessed "about a minute" to rebuild the API after a change. I timed it: 3 minutes, and fixed the README.
+
+## Day 5
+
+**Where it helped**
+- It read the Ohio Turnpike's public fare calculator for all 91 plaza and truck-type combinations in my data, and compared them with my prices. Every one uses the low-vehicle class.
+- It worked out the direction of travel at every Eastgate toll from the GPS, and checked other one-way plazas the same way, to see if the problem was general. It wasn't.
+- It wrote the height test and the two GPS gap tests, each with a hard limit on API calls (81 used).
+- It redesigned the dashboard and extended the Rust API for it, then tested every page, filter and export in a browser.
+- It drafted `docs/tolltally-improvements.md` and `docs/bonus-gps-gaps.md` from my notes and numbers.
+
+**Where it was wrong, and what caught it**
+- **Swanton.** Since Day 1, its notes (and mine) treated "exit at Swanton" as a likely TollTally mistake. Checking the Ohio Turnpike's site before using it as an improvement idea showed that Swanton is a real plaza on the main road, so TollTally is right. The docs that questioned it are corrected.
+- **Stale results.** Its first reads of the fare calculator were wrong: some zeros came from never pressing Calculate, and some fares were left over from the previous query. It re-read each one after a known fare, so a stale answer would show.
+- **A fix for a problem that wasn't there.** It first wrote code to fill short GPS gaps with another truck's route. The test showed the API already handles up to 30 minutes, so that code was deleted before it was ever used.
+- **Height estimate, $110 too high.** The script raised the price at Pennsylvania's Gateway plaza for 3-axle trucks, though only a 5-axle truck had been tested there and its price didn't change. One more call showed that Gateway doesn't price by height, so $7,137 became $7,027.
+- **A crash on quiet dates.** `/insights` failed with a 500 when the chosen dates had no eastbound Eastgate toll, which is most single-truck views. The totals check didn't catch it, because it only uses the whole fleet. Opening a truck's page for a few dates did. After the fix it called the API for all 71 trucks and for every single day: 734 requests, no errors.
+- **Trip map without its route.** A style rule for the new sidebar icons also shrank the map's drawing layer. The map loaded with no error, so only looking at the page showed it.
+- **GPS outage, two wrong readings.** It first said the whole fleet went silent on 7 and 14 October. Counting points per day showed it was 23 trucks. It also said my 14 October total was $570 under TollTally's, but it had grouped my tolls by the day the trip started. By the toll's own day, the gap is $48.
+- **Old text in the docs.** They said express lanes had no price (130 of 181 do), that 68 vehicles paid tolls (67 did), and gave the wrong breaks for Truck 068 on 9 Nov (44 and 192 minutes are right). A final check of the docs against the database found all three, and they're fixed.

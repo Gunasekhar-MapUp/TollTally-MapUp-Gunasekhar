@@ -15,7 +15,7 @@ from pipeline.geo import haversine_km
 STOP_RADIUS_M = 200   # GPS jitter while parked stays well inside this
 STOP_MINUTES = 30     # longer than traffic lights, queues and quick fuel stops
 GAP_MINUTES = 30      # silent this long while driving: I can't see what happened, so I end the trip
-MIN_TRIP_KM = 1.0     # the API returns a routing error under 1 km (team rule)
+MIN_TRIP_KM = 1.0     # the API returns a routing error under 1 km
 
 
 @dataclass

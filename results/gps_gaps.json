@@ -1,0 +1,946 @@
+[
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 3.4,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 3,
+  "removed": 23,
+  "km": 5.5,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 5,
+  "removed": 45,
+  "km": 8.6,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 10,
+  "removed": 100,
+  "km": 16.8,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 30,
+  "removed": 319,
+  "km": 50.5,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Pennsylvania Tpke",
+  "toll": "A 70",
+  "cost": 6.13,
+  "trip": "954881061108127_20261102T081551Z",
+  "gap_min": 120,
+  "removed": 1207,
+  "km": 145.5,
+  "gap": "same",
+  "trip_cost": [
+   46.27,
+   46.27
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Reagan Memorial Tollway (I-88)",
+  "toll": "52 - Meyers Mainline",
+  "cost": 4.75,
+  "trip": "996093568874921_20261026T135850Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 1.9,
+  "gap": "same",
+  "trip_cost": [
+   13.05,
+   13.05
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Reagan Memorial Tollway (I-88)",
+  "toll": "52 - Meyers Mainline",
+  "cost": 4.75,
+  "trip": "996093568874921_20261026T135850Z",
+  "gap_min": 3,
+  "removed": 33,
+  "km": 5.0,
+  "gap": "same",
+  "trip_cost": [
+   13.05,
+   13.05
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Reagan Memorial Tollway (I-88)",
+  "toll": "52 - Meyers Mainline",
+  "cost": 4.75,
+  "trip": "996093568874921_20261026T135850Z",
+  "gap_min": 5,
+  "removed": 54,
+  "km": 7.6,
+  "gap": "same",
+  "trip_cost": [
+   13.05,
+   13.05
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Reagan Memorial Tollway (I-88)",
+  "toll": "52 - Meyers Mainline",
+  "cost": 4.75,
+  "trip": "996093568874921_20261026T135850Z",
+  "gap_min": 10,
+  "removed": 109,
+  "km": 13.2,
+  "gap": "same",
+  "trip_cost": [
+   13.05,
+   13.05
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Reagan Memorial Tollway (I-88)",
+  "toll": "52 - Meyers Mainline",
+  "cost": 4.75,
+  "trip": "996093568874921_20261026T135850Z",
+  "gap_min": 30,
+  "removed": 328,
+  "km": 37.7,
+  "gap": "same",
+  "trip_cost": [
+   13.05,
+   13.05
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 1,
+  "removed": 12,
+  "km": 1.9,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 3,
+  "removed": 33,
+  "km": 4.8,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 5,
+  "removed": 55,
+  "km": 8.2,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 10,
+  "removed": 110,
+  "km": 16.7,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 30,
+  "removed": 328,
+  "km": 49.5,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "Kansas Tpke",
+  "toll": "Wichita K-15 | I-135/I-235",
+  "cost": 0.2,
+  "trip": "975230710420972_20260921T184847Z",
+  "gap_min": 120,
+  "removed": 1313,
+  "km": 211.4,
+  "gap": "same",
+  "trip_cost": [
+   6.76,
+   6.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 1.6,
+  "gap": "same",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 3,
+  "removed": 32,
+  "km": 4.2,
+  "gap": "same",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 5,
+  "removed": 54,
+  "km": 5.6,
+  "gap": "same",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 10,
+  "removed": 109,
+  "km": 12.0,
+  "gap": "same",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 30,
+  "removed": 325,
+  "km": 29.0,
+  "gap": "same",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "barrier",
+  "road": "I78 : I-78 Br",
+  "toll": "I78 : I-78 Br",
+  "cost": 32.5,
+  "trip": "976266029351344_20260910T190611Z",
+  "gap_min": 120,
+  "removed": 1302,
+  "km": 132.8,
+  "gap": "lost",
+  "trip_cost": [
+   32.5,
+   32.5
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 0.7,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 3,
+  "removed": 32,
+  "km": 2.7,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 5,
+  "removed": 54,
+  "km": 5.2,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 10,
+  "removed": 110,
+  "km": 12.2,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 30,
+  "removed": 326,
+  "km": 40.9,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Maine Tpke",
+  "toll": "63 - Gray -> 7 - York",
+  "cost": 13.35,
+  "trip": "977702739581191_20261107T150026Z",
+  "gap_min": 120,
+  "removed": 1158,
+  "km": 145.8,
+  "gap": "same",
+  "trip_cost": [
+   35.46,
+   35.46
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 2.1,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 3,
+  "removed": 33,
+  "km": 5.5,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 5,
+  "removed": 55,
+  "km": 9.1,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 10,
+  "removed": 109,
+  "km": 16.7,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 30,
+  "removed": 326,
+  "km": 37.4,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "New York State Thruway",
+  "toll": "39 - Syracuse W. I-690 -> 36 - Syracuse I-81",
+  "cost": 0.48,
+  "trip": "987578488388572_20261017T223139Z",
+  "gap_min": 120,
+  "removed": 1308,
+  "km": 185.2,
+  "gap": "same",
+  "trip_cost": [
+   15.41,
+   15.41
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 1,
+  "removed": 12,
+  "km": 2.3,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 3,
+  "removed": 33,
+  "km": 6.1,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 5,
+  "removed": 54,
+  "km": 9.8,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 10,
+  "removed": 109,
+  "km": 19.4,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 30,
+  "removed": 327,
+  "km": 56.2,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "entry",
+  "road": "Ohio Tpke",
+  "toll": "49 - Swanton -> 211 - Newton Falls",
+  "cost": 36.5,
+  "trip": "931400825880302_20261115T144539Z",
+  "gap_min": 120,
+  "removed": 1311,
+  "km": 219.0,
+  "gap": "same",
+  "trip_cost": [
+   284.96,
+   284.96
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 1,
+  "removed": 12,
+  "km": 1.6,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 3,
+  "removed": 34,
+  "km": 5.1,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 5,
+  "removed": 56,
+  "km": 8.7,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 10,
+  "removed": 111,
+  "km": 16.1,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 30,
+  "removed": 316,
+  "km": 40.7,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "New Jersey Tpke",
+  "toll": "18W - Geo Washington Br/US 46/I-80 -> 1 - Delaware Memorial Bridge",
+  "cost": 68.08,
+  "trip": "912774373085976_20261016T135903Z",
+  "gap_min": 120,
+  "removed": 1042,
+  "km": 69.3,
+  "gap": "same",
+  "trip_cost": [
+   107.32,
+   107.32
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 1,
+  "removed": 11,
+  "km": 1.9,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 3,
+  "removed": 33,
+  "km": 5.3,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 5,
+  "removed": 54,
+  "km": 7.3,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 10,
+  "removed": 109,
+  "km": 11.6,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 30,
+  "removed": 326,
+  "km": 37.1,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "Massachusetts Tpke",
+  "toll": "083 - Charlton East -> 104 - Hopkinton East",
+  "cost": 3.6,
+  "trip": "903633925591850_20261028T181644Z",
+  "gap_min": 120,
+  "removed": 1303,
+  "km": 164.0,
+  "gap": "same",
+  "trip_cost": [
+   38.76,
+   38.76
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 1,
+  "removed": 10,
+  "km": 1.1,
+  "gap": "same",
+  "trip_cost": [
+   21.16,
+   21.16
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 3,
+  "removed": 28,
+  "km": 2.4,
+  "gap": "same",
+  "trip_cost": [
+   21.16,
+   21.16
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 5,
+  "removed": 39,
+  "km": 3.5,
+  "gap": "same",
+  "trip_cost": [
+   21.16,
+   21.16
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 10,
+  "removed": 72,
+  "km": 6.3,
+  "gap": "same",
+  "trip_cost": [
+   21.16,
+   21.16
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 30,
+  "removed": 257,
+  "km": 17.8,
+  "gap": "same",
+  "trip_cost": [
+   21.16,
+   21.16
+  ],
+  "warned": false
+ },
+ {
+  "kind": "exit",
+  "road": "DFW Airport International Pkwy",
+  "toll": "DFW Airport Toll Plaza -> DFW Airport Toll Plaza",
+  "cost": 12,
+  "trip": "982740901075779_20261112T204145Z",
+  "gap_min": 120,
+  "removed": 721,
+  "km": 7.7,
+  "gap": "lost",
+  "trip_cost": [
+   21.16,
+   0
+  ],
+  "warned": false
+ }
+]

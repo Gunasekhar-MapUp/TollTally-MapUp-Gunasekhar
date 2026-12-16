@@ -20,7 +20,7 @@ On 11 Dec 2026 I did a focused pass through tolltally.mapup.ai: the dashboard, t
 
 | What | Where | My proof |
 |---|---|---|
-| **The truck is charged as exiting the Ohio Turnpike at Swanton, but the GPS shows it never left.** A separate Westgate charge follows | Transactions, Truck 073, 16 Oct | TollTally: N. Ridgeville → Swanton $15.50 (exit 14:38 EDT), then Westgate $4.25 (15:16 EDT). The GPS: from 18:15 to 19:20 UTC (14:15–15:20 EDT) the truck drives non-stop at 112–116 km/h along I-80/90 and **never drops below 98 km/h** near Swanton. The first slowdown is at 19:22 UTC, at the Indiana Toll Road entry. Either Ohio's western section is priced this way, or one ticket was split in two. **Update:** my API call prices it the same way, so this is how the TollGuru engine models Ohio. Whether a real Ohio Turnpike bill matches is still open |
+| ~~The truck is charged as exiting the Ohio Turnpike at Swanton, but the GPS shows it never left~~ **TollTally is right (checked 16 Dec)** | Transactions, Truck 073, 16 Oct | TollTally: N. Ridgeville → Swanton $15.50 (exit 14:38 EDT), then Westgate $4.25 (15:16 EDT). The GPS never drops below 98 km/h near Swanton, so I thought one ticket had been split in two. In fact, since April 2024 the Turnpike has a plaza on the main road at Swanton (milepost 49), where the ticket section ends, and trucks with a tag pass it at full speed ([source](https://www.ohioturnpike.org/about-us/toll-collection-system-modernization)). Checking this is how I found two real Ohio price errors (`docs/tolltally-improvements.md`, ideas 1 and 4) |
 | Totals of $10 or more are rounded to whole dollars but still shown with ".00", so they look exact | Units; Dashboard → Top vehicles | Truck 073 on 16 Oct shows Tag **$77.00** and Max **$103.00**, but its 7 trips add up to **$77.23** and **$103.36**. Amounts under $10 keep their cents (for example $7.62) |
 | The headline dollar figure is too rounded to be useful | Dashboard → "Total Tolls from GPS" | It shows **$1K** for 16 Oct, while a chart on the same page says **$1,415.59**. The default 3-month view shows $63K |
 | A one-day filter shows two days on the charts | Dashboard, date = 16 Oct, Toll cost and Toll frequency charts | The charts plot 16 Oct ($1,415.59, 149 transactions) **and** 17 Oct ($1,064.62, 71 transactions) |
@@ -48,7 +48,7 @@ TollTally shows **7 trips, 14 transactions, $77.23 tag (min), $103.36 max**. I'v
 | Road | Entry → exit | Local time | UTC | Tag | What the GPS shows at that time |
 |---|---|---|---|---|---|
 | NY Thruway (10 gantry transactions) | Fultonville → Syracuse → Rochester → Buffalo → Lackawanna → Ripley | 05:03–10:04 EDT | 09:03–14:04 | $21.21 | Driving west across NY ✓ |
-| Ohio Turnpike (ticket) | N. Ridgeville-Cleveland → Swanton | 13:09–14:38 EDT | 17:09–18:38 | $15.50 | At 17:09 the truck reaches 41.38, -82.00 (N. Ridgeville) ✓. **No exit at Swanton** (see above) |
+| Ohio Turnpike (ticket) | N. Ridgeville-Cleveland → Swanton | 13:09–14:38 EDT | 17:09–18:38 | $15.50 | At 17:09 the truck reaches 41.38, -82.00 (N. Ridgeville) ✓. Passes the Swanton plaza at full speed ✓ |
 | Ohio Turnpike | Westgate | 15:16 EDT | 19:16 | $4.25 | Passes at about 115 km/h, near the Indiana line ✓ |
 | Indiana Toll Road (ticket) | Eastpoint → Portage | 15:24 EDT – 16:20 CDT | 19:24–21:20 | $30.58 | Slows at 41.664, -84.849 at 19:22–19:24 ✓. Short stop at about 21:17–21:20 ✓ |
 | Illinois Tollway | 163rd St plaza | 17:37 CDT | 22:37 | $4.75 | Driving near Chicago, 22:30–22:45 ✓ |

@@ -58,7 +58,7 @@ async fn summary(db: Database, req: Request) -> Result<Value, ApiError> {
         json!({ "trips": 0, "trips_not_priced": 0, "toll_count": 0, "total_cost": 0.0, "total_cost_max": 0.0,
                 "distance_km": 0.0, "vehicles": 0, "currencies": [] })
     });
-    let mut out = json!({ "from": param(&req, "from"), "to": param(&req, "to") });
+    let mut out = json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates") });
     out.as_object_mut().unwrap().extend(totals.as_object().cloned().unwrap_or_default());
     out["by_vehicle"] = answer["by_vehicle"].take();
     Ok(out)

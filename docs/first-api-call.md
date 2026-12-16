@@ -38,7 +38,7 @@ Every toll, in the order the API returns it (time = when the truck passed the to
 What I learned from it:
 - **Max = the highest of tag, cash and plate for each toll, added up.** Summing that per toll gives exactly $103.36. The route-level `cash` is `null`, because NY and Illinois have no cash price for this truck. So "max" can't simply be "cash".
 - **The NY Thruway adds up to $22.15, not the $21.21 I'd noted from TollTally.** That's exactly the $0.94 gap I flagged in `docs/tolltally-notes.md`, so I'd misread or mis-added one Thruway figure in TollTally. The totals agree.
-- **The TollGuru engine also prices Ohio as N. Ridgeville → Swanton ($15.50) plus Westgate ($4.25),** even though the GPS shows the truck never left the road at Swanton. So it's how the engine models the western end of the Ohio Turnpike, not something only TollTally shows. Whether a real Ohio Turnpike bill looks the same is still open.
+- **The TollGuru engine also prices Ohio as N. Ridgeville → Swanton ($15.50) plus Westgate ($4.25),** even though the GPS shows the truck never left the road at Swanton. That's right: since April 2024 the Turnpike has a plaza on the main road at Swanton (milepost 49), where the ticket section ends, then a flat toll at Westgate. The price is another matter: $15.50 is the fare for a low 3-axle vehicle, and a tall one pays $18.50 (`docs/tolltally-improvements.md`, idea 1).
 
 ### A ticket road cut in half gets $0 and a warning
 

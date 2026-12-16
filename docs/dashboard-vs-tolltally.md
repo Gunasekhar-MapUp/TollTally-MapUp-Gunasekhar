@@ -22,7 +22,7 @@ The daily numbers are exact: they add up to TollTally's own tiles to the cent (1
 | Cost, TollTally's Units page (sum of 67 vehicles) | $66,977 | $66,744.19 | **−$233 (−0.3%)** |
 | Max, Units page | $93,145 | $92,767 | −$378 (−0.4%) |
 | Trips | 3.21K "toll trips" | 11,072 trips, 2,501 with tolls | Different by design (below) |
-| Express lanes | $587.14, shown apart | 181 tolls, listed without a price | Neither counts them in the total |
+| Express lanes | $587.14, shown apart | 181 tolls; 130 have a price, $1,139.67 in all | Neither counts them in the total |
 | 5 vehicle-days, toll by toll | 28 tolls, $370.07 | 28 tolls, $370.07 | Same, toll for toll |
 
 ### By month
@@ -48,7 +48,7 @@ The five biggest gaps per vehicle:
 | Truck 076 | $2,910 | $2,835 | −$75 | Not explained yet |
 | Truck 042 | $2,952 | $2,892 | −$60 | My trip on 23 Oct (452 km) is refused by the API every time (`500 ROUTING_ERROR`), so it has no tolls in mine |
 | Truck 029 | $3,120 | $3,076 | −$44 | Not explained yet |
-| Truck 068 | $3,481 | $3,447 | −$34 | Exactly TollTally's 3 **Missing GPS** tolls in October ($34.00), tolls it adds where the GPS has a gap |
+| Truck 068 | $3,481 | $3,447 | −$34 | Exactly TollTally's 3 **Missing GPS** tolls in October ($34.00), tolls it adds where the GPS has a gap. This truck has no GPS for 16.5 hours on 14 Oct, and the API gives the same $34.00 when I send both ends of that gap together (`docs/bonus-gps-gaps.md`) |
 | Truck 037 | $489 | $459 | −$30 | Has my refused trip on 2 Dec. Likely the cause, but I can't confirm it without TollTally's toll list for that day |
 
 ## What I found about TollTally on the way
@@ -64,18 +64,18 @@ The five biggest gaps per vehicle:
 
 - **The same screens.** An overview with a date filter, cost and toll tiles, cost and tolls by day and top vehicles; a trip list; a list of vehicles with Min and Max; and every toll with its entry, exit, time and prices.
 - **The same tolls and prices.** Both come from the TollGuru API. Where both see the same GPS, they agree to the cent: 28 of 28 tolls on the 5 checked vehicle-days, and 31 of 67 vehicles over three months to the dollar.
-- **The same quirks, because of that shared engine.** For example, the Ohio Turnpike "exit at Swanton, then a Westgate toll" when the GPS shows the truck never left the road: 50 of my 57 Swanton exits.
+- **The same mistakes, because of that shared engine.** In Ohio, Pennsylvania and New York, both price trucks as low vehicles when the height is unknown, and both charge eastbound trucks at Eastgate, where the Turnpike charges nothing (`docs/tolltally-improvements.md`, ideas 1 and 4).
 
 ## What's different, and why
 
 | Difference | Why |
 |---|---|
 | **Trips: 3.21K vs 11,072** | TollTally's trip is a run of tolls (2 minutes before the first to 2 minutes after the last). Mine is a drive between 30-minute stops, with or without tolls, joined where a cut would split a ticket road. So I compare per vehicle and per day, not per trip (`ASSUMPTIONS.md` #7) |
-| **Vehicles: 67 vs 71** | Both have 67 vehicles with tolls. My Vehicles page also lists the 4 that drove without paying a toll |
+| **Vehicles: 67 vs 71** | Both have 67 vehicles with tolls. My Units page also lists 1 that drove without paying a toll and 3 with no trips |
 | **Which day a toll is on** | TollTally's chart puts a toll on its own (UTC) day. My dashboard puts a trip, and all its tolls, on the UTC day the trip starts, so the API, the database and `daily_summary.csv` agree (`ASSUMPTIONS.md` #12). 887 of my 7,151 tolls (12%) are on a trip that started the day before. The moves mostly cancel out: October changes by 13 tolls |
 | **Min vs tag** | TollTally totals Min; mine totals tag (`ASSUMPTIONS.md` #4). The difference is $3.14 in three months |
 | **Times** | TollTally shows each toll in the plaza's local time. Mine shows UTC and says so on every table; only "tolls by hour" uses local time |
-| **Express lanes** | Both keep them out of the totals. TollTally shows their price ($587.14 over three months, $191 of it Truck 044). I list them in grey on the trip page without a price, because my parser doesn't save it yet |
+| **Express lanes** | Both keep them out of the totals. TollTally shows their price ($587.14 over three months, $191 of it Truck 044). I list them in grey on the trip page, with the price when the API gives one (130 of 181, $1,139.67 tag; it gives none for Virginia's I-95/395 lanes). I don't know yet why my sum is higher than TollTally's; the biggest gap is one $127.98 toll on Virginia's I-66 |
 | **Missing GPS tolls** | TollTally adds tolls where the GPS has a gap (the account has "include gaps" on). I only price the GPS I have |
 
 ## What I have that TollTally doesn't, and the other way round
@@ -84,6 +84,8 @@ The five biggest gaps per vehicle:
 |---|---|
 | **Most expensive roads** (the Pennsylvania Turnpike: $11,065 of $66,747) | A GPS score for every transaction |
 | **Tolls by hour of day**, in the truck's local time | **Missing GPS** tolls, filled in where the GPS drops |
-| **"If paid by cash or plate"** next to the tag total: $92,767 against $66,747, so a fleet sees what not having a tag costs | Export of every table |
+| **Tag savings**: $92,767 without a tag against $66,747 with one, by road and by truck, so a fleet sees what a missing tag costs | High tolls |
+| **Data checks**: prices that assume low trucks, Eastgate tolls that don't exist, trips with no price, and trips after a GPS loss | Choosing which columns a table shows |
+| **Cost per 100 km** for each truck, and the change from the period before | Express-lane cost per truck |
 | On a trip's map: a note when a trip was **joined so a ticket road isn't cut**, and when a ticket is still cut | A choice of time zone for the date filter |
-| Exact cents on every total, and one number for each thing on every screen | Unit names, makes and models ("Truck 068, International LT625"); mine only has vehicle IDs |
+| Exact cents on every total, and one number for each thing on every screen | Makes and models ("International LT625"). My unit names come from TollTally's Units page |

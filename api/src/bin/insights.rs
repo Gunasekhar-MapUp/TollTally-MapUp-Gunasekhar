@@ -1,10 +1,10 @@
-//! GET /insights?from=&to= : things TollTally doesn't show: the most expensive roads, tolls by hour of the day
-//! (the truck's local time), and cost per day.
+//! GET /insights?from=&to=&vehicle= : things TollTally doesn't show: cost by road and by state (tag, and the cash or
+//! plate price), tolls by hour of the day (the truck's local time), cost per day, and prices worth checking.
 use lambda_http::{Error, Request};
 use mongodb::Database;
 use mongodb::bson::{Bson, doc};
 use serde_json::{Value, json};
-use tolltally_api::{ApiError, aggregate, and, date_filter, paid_only, param, serve};
+use tolltally_api::{ApiError, aggregate, and, date_filter, equals, paid_only, param, serve};
 
 /// The main time zone of each state. A few states have two (Indiana's toll road is partly Central): I use the
 /// one most of the state is in.
@@ -30,7 +30,9 @@ async fn main() -> Result<(), Error> {
 }
 
 async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
-    let dates = date_filter(&req)?;
+    let filter = and(date_filter(&req)?, equals(&req, "vehicle", "vehicle_id"));
+    let money = || doc! { "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" }, "cost_max": { "$sum": "$cost_max" } };
+    let rounded = || doc! { "_id": 0, "tolls": 1, "cost": { "$round": ["$cost", 2] }, "cost_max": { "$round": ["$cost_max", 2] } };
     let zone = doc! { "$switch": {
         "branches": TIME_ZONES.iter()
             .map(|(state, tz)| Bson::Document(doc! { "case": { "$eq": ["$state", *state] }, "then": *tz }))
@@ -38,13 +40,36 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
         "default": "UTC",
     } };
     let tolls = aggregate(&db, "tolls", vec![
-        doc! { "$match": and(paid_only(), dates.clone()) },
+        doc! { "$match": and(paid_only(), filter.clone()) },
         doc! { "$facet": {
             "by_road": [
-                { "$group": { "_id": "$road", "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" } } },
-                { "$sort": { "cost": -1 } },
-                { "$limit": 10 },
-                { "$project": { "_id": 0, "road": "$_id", "tolls": 1, "cost": { "$round": ["$cost", 2] } } },
+                { "$group": and(doc! { "_id": "$road", "states": { "$addToSet": "$state" } }, money()) },
+                { "$sort": { "cost": -1, "_id": 1 } },
+                { "$project": and(doc! { "road": "$_id", "states": 1 }, rounded()) },
+            ],
+            "by_state": [
+                { "$group": and(doc! { "_id": "$state" }, money()) },
+                { "$sort": { "cost": -1, "_id": 1 } },
+                { "$project": and(doc! { "state": "$_id" }, rounded()) },
+            ],
+            // Roads that charge by height as well as axles. Gateway doesn't: it's the same price for every height.
+            "by_height": [
+                { "$match": { "road": { "$in": ["Ohio Tpke", "Pennsylvania Tpke", "New York State Thruway"] },
+                              "toll_name": { "$ne": "2 - Gateway" } } },
+                { "$lookup": { "from": "vehicles", "localField": "vehicle_id", "foreignField": "_id", "as": "v" } },
+                { "$group": and(doc! { "_id": { "road": "$road", "type": { "$first": "$v.vehicle_type" } } }, money()) },
+                { "$sort": { "_id": 1 } },
+                { "$project": and(doc! { "road": "$_id.road", "vehicle_type": "$_id.type" }, rounded()) },
+            ],
+            // Eastgate only charges westbound. A truck that pays Gateway (only charged eastbound) on the same trip
+            // was going east, so its Eastgate toll shouldn't be there.
+            "eastbound_eastgate": [
+                { "$match": { "toll_name": { "$in": ["239 - Eastgate", "2 - Gateway"] } } },
+                { "$group": { "_id": "$trip_id", "names": { "$addToSet": "$toll_name" },
+                              "eastgate": { "$sum": { "$cond": [{ "$eq": ["$toll_name", "239 - Eastgate"] }, "$cost", 0] } } } },
+                { "$match": { "names": { "$size": 2 } } },
+                { "$group": { "_id": null, "tolls": { "$sum": 1 }, "cost": { "$sum": "$eastgate" } } },
+                { "$project": { "_id": 0, "tolls": 1, "cost": { "$round": ["$cost", 2] } } },
             ],
             "by_hour": [
                 { "$group": {
@@ -58,7 +83,7 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
     ])
     .await?;
     let by_day = aggregate(&db, "trips", vec![
-        doc! { "$match": dates },
+        doc! { "$match": filter },
         doc! { "$group": { "_id": "$date", "trips": { "$sum": 1 }, "tolls": { "$sum": "$toll_count" },
                            "cost": { "$sum": "$toll_cost" } } },
         doc! { "$sort": { "_id": 1 } },
@@ -66,6 +91,7 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
     ])
     .await?;
     let mut tolls = tolls.into_iter().next().unwrap_or_default();
-    Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "by_road": tolls["by_road"].take(),
-               "by_hour": tolls["by_hour"].take(), "by_day": by_day }))
+    Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"), "by_road": tolls["by_road"].take(),
+               "by_state": tolls["by_state"].take(), "by_hour": tolls["by_hour"].take(), "by_day": by_day,
+               "by_height": tolls["by_height"].take(), "eastbound_eastgate": tolls["eastbound_eastgate"].get_mut(0).map(Value::take) }))
 }

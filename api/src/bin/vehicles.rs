@@ -39,5 +39,5 @@ async fn vehicles(db: Database, req: Request) -> Result<Value, ApiError> {
         doc! { "$sort": { "cost": -1, "vehicle_id": 1 } },
     ])
     .await?;
-    Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "count": rows.len(), "vehicles": rows }))
+    Ok(json!({ "from": param(&req, "from"), "to": param(&req, "to"), "dates": param(&req, "dates"), "count": rows.len(), "vehicles": rows }))
 }

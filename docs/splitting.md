@@ -81,9 +81,8 @@ The trip's `parts` field (in MongoDB and `results/trips.csv`) says how many Day 
 
 `912185636015850` stopped for 46 minutes at 13:20 UTC on 22 Oct, along the Ohio Turnpike in western Ohio (41.605, -84.406), driving at highway speed before and after. I expected a cut ticket, but there wasn't one. The API closes that truck's ticket at **Swanton** (12:58) and charges **Westgate** separately as a barrier toll (14:21). So the break falls between two separately priced tolls.
 
-It's the same Ohio pattern I saw on Truck 073 on Day 1 (`docs/tolltally-notes.md`). This is how the TollGuru engine models the western end of the Ohio Turnpike.
+It's the same Ohio pattern I saw on Truck 073 on Day 1 (`docs/tolltally-notes.md`). It's how the road really works: since April 2024 the Turnpike has a plaza on the main road at Swanton (milepost 49), where the ticket section ends, then a flat toll at Westgate.
 
-## Left for later
+## On the whole fleet
 
-- Before toll-aware splitting can go on the full run, the extra calls for joins need to fit the call budget. That's 3 to 4 extra calls per cut ticket so far. I don't know yet how often trucks break on ticket roads across the whole fleet.
-- I haven't seen a truck enter a ticket road, leave, and re-enter the same road in one trip. The engine pairs entries and exits in order, and my test with two complete tickets passes. I'll look for a real case if the full run happens.
+The full run (`docs/pipeline.md`) used this rule on 11,259 trips. It joined **165** of them (144 joins of 2 trips, 20 of 3, 1 of 4), which left 11,072 trips. Only **2** still have a cut ticket, and those are marked in `open_tickets`.
