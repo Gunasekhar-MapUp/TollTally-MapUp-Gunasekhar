@@ -34,7 +34,8 @@ def run(*args: str) -> None:
 
 def main() -> None:
     db = MongoClient(MONGO_URL)[MONGO_DB]
-    if db.trips.estimated_document_count() == 0:
+    # Tolls saved before they had a local time are out of date: the dashboard needs it.
+    if db.trips.estimated_document_count() == 0 or db.tolls.find_one({"time_local": {"$exists": False}}):
         run("scripts.snapshot", "import")
     else:
         print("MongoDB already has trips: not loading the snapshot.", flush=True)

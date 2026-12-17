@@ -16,8 +16,8 @@ Mismatches found by the script (Part A, toll by toll):
 |---|---|---|
 | Truck 068: 73 tolls in TollTally, 70 in mine; tag -$34.00, max -$46.00 | TollTally's **Missing GPS** tolls: it adds tolls where the GPS has a gap. Mine only has tolls the API finds in the GPS | The difference is exactly TollTally's 3 Missing GPS rows: $24.00 + $10.00 tag, $36.00 + $10.00 max, and the express-only $7.14 isn't counted. My 70 tolls match its 70 GPS transactions to the cent |
 | Truck 068 express lanes: TollTally $12.89, mine $5.75 (2 tolls) | I keep express-lane tolls separate and don't count them, the same as TollTally | Mine are $2.73 and $3.02 tag (I-95 Express Toll Lanes, MD). $2.73 + $3.02 + TollTally's Missing GPS $7.14 = $12.89 |
-| Truck 042 (`954003362843750`) about -$59 | Likely one of my 3 refused trips: 23 Oct, 452 km, `500 ROUTING_ERROR` | That trip has no tolls in mine. I retried it on 13 Dec and the API refused it again with the same error |
-| Other days and trucks (Truck 076 is -$70) | Not known yet | I'd need TollTally's per-truck numbers (or its Missing GPS tab) for the days that differ most: 13 Oct (-$221), 21 Oct (-$156), 10 Oct (+$148), 22 Oct (+$148), 31 Oct (+$115). Days where mine is higher can't be Missing GPS |
+| Truck 042 (`954003362843750`) about -$59 | TollTally's 8 **Missing GPS** tolls on 14 Oct, $59.03 | They're in its Missing GPS tab (`docs/tolltally-tolls-2026-12-17.json`). My refused trip on 23 Oct isn't the reason: TollTally has no toll there that I'm missing |
+| Other days and trucks (Truck 076 is -$70) | Truck 076: 4 Missing GPS tolls on 14 Oct, $72.56. All the rest is in `JUSTIFICATION.md` | I compared every toll with TollTally's own toll list on 17 Dec |
 | Daily totals by trip day vs toll time | The dashboard and `daily_summary.csv` put a trip's tolls on the day the trip starts; TollTally uses the toll's own time | In October, 13 tolls ($118 tag) are on a different day depending on the rule. This report uses toll time, like TollTally |
 
 **These patterns are the same in both**, because both come from the same API:

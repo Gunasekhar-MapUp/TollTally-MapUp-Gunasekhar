@@ -93,6 +93,7 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/start.py` | What `docker compose up` runs in the pipeline container: snapshot (if MongoDB is empty), data load (if needed), pipeline |
 | `scripts/snapshot.py` | Exports MongoDB to `data/snapshot/` and imports it again (routes simplified to about 10 m) |
 | `scripts/compare_tolltally_dashboard.py` | Compares my tolls with what TollTally's dashboard showed on 14 Dec (`docs/tolltally-dashboard-2026-12-14.json`): fleet, month, day and vehicle. Writes `results/tolltally_dashboard_check.md` |
+| `scripts/compare_tolltally_tolls.py` | Compares every toll with TollTally's own toll list (`docs/tolltally-tolls-2026-12-17.json`) and sorts the differences by reason. Writes `results/tolltally_tolls_check.md`, explained in `JUSTIFICATION.md` |
 | `scripts/tolltally_check.py` | Compares my results with numbers read from TollTally, toll by toll and day by day, and writes `results/tolltally_check.md` |
 | `scripts/check_ohio_prices.py` | Compares my Ohio Turnpike tolls with the Turnpike's own fares (`docs/ohio-turnpike-fares-2026-12-16.json`): vehicle class, and eastbound Eastgate tolls |
 | `scripts/height_test.py` | Prices 11 trips with and without a truck height, and estimates the effect on the fleet |
@@ -102,7 +103,8 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (pages, map, router), `ui.js` (charts, tables, CSV export), `style.css`, and `unit-names.json` (TollTally's names for 67 of the trucks) |
 | `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
 | `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day) |
-| `tests/` | Tests for my trip rule and toll-aware joins |
+| `tests/` | Tests for my trip rule, toll-aware joins and local toll times |
+| `JUSTIFICATION.md` | Why my numbers differ from TollTally's, toll by toll, and which side is right |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
 | `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`), and my 5 ideas for TollTally (`tolltally-improvements.md`) |
 | `updates/day-N.md` | My daily notes |

@@ -68,7 +68,8 @@ Every correct invoice from these roads would look like an overcharge, so people 
 | Units page: all 67 vehicles added up | **$66,977** |
 | Difference | **$1,055** |
 
-- Rounding can't explain it. Vehicle totals are rounded to whole dollars, which is at most about $34 over 67 vehicles.
+- **The cause: express lanes.** The dashboard adds them and the Units page doesn't. TollTally's own Transactions page has 131 of them, $1,045.04 in all, and the rest is rounding (`JUSTIFICATION.md`).
+- Rounding alone can't explain it. Vehicle totals are rounded to whole dollars, which is at most about $34 over 67 vehicles.
 - My own total is $66,744.19, within 0.3% of the Units page.
 - The rounding also hides the problem. Totals of $10 or more are rounded but still shown with ".00", so they look exact. Truck 073 on 16 Oct shows **$77.00** when its tolls add up to **$77.23**. The dashboard tile says "$68K".
 - Steps to see it: set both pages to 3 Sep–2 Dec, read the cost tile, then add up the Min column on the Units page with **all** rows showing (see idea 3).
@@ -78,7 +79,7 @@ Every correct invoice from these roads would look like an overcharge, so people 
 **What I'd change.**
 1. Compute every total with one shared query, so the screens can't drift apart.
 2. Don't write a rounded amount as if it were exact: show "$77", not "$77.00", with the exact amount on hover and in the export. My dashboard does this.
-3. If two screens count different things on purpose (for example, tolls added for missing GPS), say so next to the number.
+3. If two screens count different things on purpose (express lanes, tolls added for missing GPS), say so next to the number.
 
 **How I'd know it worked.** An automatic check that compares the dashboard, Units and Transactions totals for the same filter every night. The target is $0.00 difference. I built the same check for my own project (`scripts/check_numbers.py`: database, API and CSV, 9 of 9 equal).
 
@@ -92,7 +93,8 @@ Every correct invoice from these roads would look like an overcharge, so people 
 - Page 2 repeated **14** trucks from page 1.
 - **14 other trucks never appeared**: 002, 009, 010, 014, 016, 021, 024, 026, 041, 050, 059, 066, 067 and 072. Together they're $2,549 of tolls.
 - Adding up the two pages gives **$86,464**. The real total is **$66,977**, so it's **29% too high**.
-- Sorting by Unit ID fixes it. That points to the cause: the default sort has ties, and the order of tied rows changes between requests.
+- **The Transactions page has the same problem.** Its counter says 7,255 tolls, but all its pages together show 7,216: 39 tolls ($442) never appear. Sorted by transaction ID, they show only 822.
+- Sorting the Units page by Unit ID fixes it there. That points to the cause: the default sort has ties, and the order of tied rows changes between requests.
 
 **Who it affects, and how much.** Any customer with more than 50 trucks. A fleet manager looking for Truck 067 ($428) would think it had no tolls.
 

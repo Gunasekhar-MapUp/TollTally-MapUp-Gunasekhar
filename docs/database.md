@@ -44,12 +44,13 @@ There's no `gps_points` collection, on purpose: the 21.9M points stay in the Par
 { "_id": "911519658998044_20261016T160001Z_01", "trip_id": "911519658998044_20261016T160001Z", "vehicle_id": "911519658998044",
   "date": "2026-10-16", "seq": 1, "toll_name": "151 - N.Ridgeville-Cleveland -> 49 - Swanton", "road": "Ohio Tpke", "toll_type": "ticket",
   "entry_name": "151 - N.Ridgeville-Cleveland", "exit_name": "49 - Swanton",
-  "entry_time": "2026-10-16T17:09:01Z", "time": "2026-10-16T18:38:19Z",
+  "entry_time": "2026-10-16T17:09:01Z", "entry_time_local": "2026-10-16T13:09:01-04:00",
+  "time": "2026-10-16T18:38:19Z", "time_local": "2026-10-16T14:38:19-04:00",
   "cost": 15.5, "cost_max": 22.5, "cost_tag": 15.5, "cost_cash": 21.5, "cost_plate": 22.5,
   "currency": "USD", "state": "OH", "lat": 41.599, "lng": -83.873, "agency": "OTC" }
 ```
 - `_id` is the trip id plus the toll's position in the trip.
-- `toll_type` is `barrier` or `ticket`. For a ticket, `time` is when the truck got off, and `entry_time` when it got on.
+- `toll_type` is `barrier` or `ticket`. For a ticket, `time` is when the truck got off, and `entry_time` when it got on. Both are UTC; `time_local` and `entry_time_local` are the same moments on the plaza's clock.
 - `date` is the trip's day (when it starts), not the toll's, so filtering tolls by date gives the same tolls as filtering trips by date (Day 4: the API's `/tolls` and `/summary` agree). `express_lane: true` marks an optional express lane, which is listed but not counted.
 
 ### `api_responses`, one per response file

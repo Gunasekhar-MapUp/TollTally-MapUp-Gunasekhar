@@ -4,7 +4,8 @@
 //   #/trips             trips                #/units/<id>        one truck (tabs: overview, trips, transactions)
 //   #/trips/<id>        one trip, on a map   #/roads             cost by road and state
 //   #/transactions      every toll           #/savings           what a missing tag costs
-//                                            #/checks            prices and trips worth checking
+//   #/compare           two date ranges,     #/checks            prices and trips worth checking
+//                       side by side
 //
 // A page is a function that returns { title, sub, html, ready }. `ready` runs once the HTML is on the screen.
 
@@ -91,7 +92,7 @@ async function dashboard() {
           tip: `${unitName(v.vehicle_id)}\n${money(v.cost)} · ${count(v.toll_count)} tolls · ${count(v.trips)} trips` })), dollars),
           { link: `<a href="#/units">All units →</a>` })}
         ${card("Top roads by cost", barChart(ins.by_road.slice(0, 8).map(roadBar), dollars), { link: `<a href="#/roads">All roads →</a>` })}
-        ${card("Tolls by hour", hourChart(ins.by_hour), { note: "The truck's local time" })}
+        ${card("Tolls by hour", hourChart(ins.by_hour), { note: "Local time at the toll plaza" })}
         ${card("Cost by state", barChart(ins.by_state.slice(0, 8).map(stateBar), dollars), { link: `<a href="#/roads?tab=states">All states →</a>` })}
       </div>`,
     ready() { if (ins.by_plaza.length) tollMap(ins.by_plaza); },
@@ -153,11 +154,12 @@ function earlierRange() {
   return start >= ALL_DATA.from && to <= ALL_DATA.to ? { from: start, to: addDays(from, -1) } : null;
 }
 
-function dailyChart(byDay) {
+/** `highest` gives two charts the same scale; `pick` makes each day a button that filters by that day. */
+function dailyChart(byDay, { ranges = state.ranges, highest, pick = true } = {}) {
   const found = new Map(byDay.map((d) => [d.date, d]));
   // Only the chosen days, and only those in the data: a day without data isn't a day with $0. A null is a break between ranges.
   const days = [];
-  for (const [from, to] of state.ranges) {
+  for (const [from, to] of ranges) {
     const last = to < ALL_DATA.to ? to : ALL_DATA.to;
     let date = from > ALL_DATA.from ? from : ALL_DATA.from;
     if (date <= last && days.length) days.push(null);
@@ -166,10 +168,10 @@ function dailyChart(byDay) {
   const rows = days.map((date) => {
     if (!date) return { value: 0, gap: true };
     const d = found.get(date) || { cost: 0, tolls: 0, trips: 0 };
-    return { value: d.cost, pick: date, tip: `${day(date, { weekday: "short", day: "numeric", month: "short" })}\n${money(d.cost)} · ${count(d.tolls)} tolls · ${count(d.trips)} trips` };
+    return { value: d.cost, pick: pick && date, tip: `${day(date, { weekday: "short", day: "numeric", month: "short" })}\n${money(d.cost)} · ${count(d.tolls)} tolls · ${count(d.trips)} trips` };
   });
   const ticks = days.length < 3 ? days : [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (days.length - 1))).map((i) => days[i] || days[i + 1]);
-  return columnChart(rows, dollars, [...new Set(ticks)].map((d) => day(d)));
+  return columnChart(rows, dollars, [...new Set(ticks)].map((d) => day(d)), highest);
 }
 
 function hourChart(byHour) {
@@ -243,7 +245,7 @@ async function trip(id) {
         <span><i class="dot start"></i>Start</span><span><i class="dot end"></i>End</span><span><i class="dot"></i>Barrier toll</span><span><i class="dot ticket"></i>Ticket toll (entry to exit)</span><span><i class="dot express"></i>Express lane${state.express ? "" : ", not counted"}</span></p>`, { link: `<button type="button" class="ghost" id="play" hidden>Replay</button>` })}
       ${card("Tolls", table([
         { label: "#", cell: (x) => x.seq },
-        { label: "Time (UTC)", cell: (x) => time(x.time) },
+        { label: "Local time", title: "The clock at the toll plaza. Hover a time for UTC", cell: plazaTime },
         { label: "Toll", cell: (x) => `${esc(x.toll_name)}<small>${esc(x.road)}, ${esc(x.state)}</small>` },
         { label: "Type", cell: (x) => `<i class="dot ${kind(x)}"></i>${kindName[kind(x)] || esc(kind(x))}` },
         { label: "Tag", num: true, cell: (x) => money(x.cost_tag) },
@@ -270,7 +272,7 @@ async function trip(id) {
       const markers = located.map((x) => L.circleMarker([x.lat, x.lng], {
         radius: 8, weight: 2, color: "#fff", fillOpacity: 1,
         fillColor: { barrier: "#0e7fb8", ticket: "#d97706", express: "#9aa3b2" }[kind(x)],
-      }).bindPopup(`<b>${esc(x.toll_name)}</b><br>${esc(x.road)} · ${time(x.time)} UTC<br>
+      }).bindPopup(`<b>${esc(x.toll_name)}</b><br>${esc(x.road)} · ${plazaTime(x)}<br>
          Tag ${money(x.cost_tag)} · Cash ${money(x.cost_cash)} · Plate ${money(x.cost_plate)}`)
         .bindTooltip(`<b>${esc(x.toll_name)}</b><br>${x.express_lane ? expressPrice(x) : money(x.cost)}`, { direction: innerWidth < 900 ? "auto" : "top", offset: innerWidth < 900 ? [0, 0] : [0, -10], className: "toll-label" }).addTo(map));
       const group = L.featureGroup([...(road ? [road] : []), ...markers]);
@@ -377,7 +379,7 @@ function playTrip(map, road, points, tolls, t) {
 
 // ---------- transactions ----------
 const TOLL_COLUMNS = [
-  { label: "Time (UTC)", sort: "time", cell: (t) => `<a href="#/trips/${esc(t.trip_id)}">${time(t.time)}</a>` },
+  { label: "Local time", sort: "time", title: "The clock at the toll plaza. Hover a time for UTC", cell: (t) => `<a href="#/trips/${esc(t.trip_id)}">${plazaTime(t)}</a>` },
   { label: "Unit", sort: "vehicle_id", cell: (t) => unitCell(t.vehicle_id) },
   { label: "Toll", sort: "toll_name", cell: (t) => `${esc(t.toll_name)}<small>${t.express_lane ? "Express lane" : t.toll_type === "ticket" ? "Ticket, entry to exit" : "Barrier"}</small>` },
   { label: "Road", sort: "road", cell: (t) => esc(t.road) },
@@ -386,7 +388,7 @@ const TOLL_COLUMNS = [
   { label: "Cash", num: true, cell: (t) => money(t.cost_cash) },
   { label: "Plate", num: true, cell: (t) => money(t.cost_plate) },
 ];
-const TOLL_CSV = ["time", "vehicle_id", "trip_id", "toll_name", "road", "state", "agency", "toll_type", "express_lane", "entry_time", "cost_tag", "cost_cash", "cost_plate", "currency"];
+const TOLL_CSV = ["time", "time_local", "vehicle_id", "trip_id", "toll_name", "road", "state", "agency", "toll_type", "express_lane", "entry_time", "entry_time_local", "cost_tag", "cost_cash", "cost_plate", "currency"];
 
 async function transactions(params, unit = "") {
   const q = { sort: "time", order: "desc", page: 1, q: "", vehicle: "", road: "", state: "", ...params };
@@ -429,6 +431,7 @@ function listEvents(path, q) {
   const go = (change) => location.hash = link(path, { ...q, ...change });
   if ($("#vehicle")) $("#vehicle").onchange = (e) => go({ vehicle: e.target.value, page: 1 });
   view.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => go(nextOrder(q, b.dataset.sort)));
+  if ($("#size")) $("#size").onchange = (e) => go({ size: e.target.value, page: 1 });
   view.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => go({ page: b.dataset.page }));
   return go;
 }
@@ -444,15 +447,18 @@ function onExport(save) {
 
 // ---------- units ----------
 const per100 = (v) => v.distance_km ? v.cost / v.distance_km * 100 : 0;
+const UNIT_SIZES = [5, 10];  // rows per page
 
 async function units(params) {
-  const q = { sort: "cost", order: "desc", q: "", ...params };
+  const q = { sort: "cost", order: "desc", q: "", page: 1, size: UNIT_SIZES[0], ...params };
+  const size = UNIT_SIZES.includes(+q.size) ? +q.size : UNIT_SIZES[0];
   const all = (await api("/vehicles", range())).vehicles;
   const total = sum(all, (v) => v.cost);
   const value = { name: (v) => unitName(v.vehicle_id), type: (v) => v.vehicle_type, per100 }[q.sort] || ((v) => v[q.sort]);
   const rows = all
     .filter((v) => `${unitName(v.vehicle_id)} ${v.vehicle_id}`.toLowerCase().includes(q.q.toLowerCase()))
     .sort((a, b) => { const [x, y] = [value(a), value(b)]; return (q.order === "asc" ? 1 : -1) * (typeof x === "string" ? x.localeCompare(y) : x - y) || a.vehicle_id.localeCompare(b.vehicle_id); });
+  const page = Math.min(Math.max(1, +q.page || 1), Math.ceil(rows.length / size) || 1);
   return {
     title: "Units",
     sub: "Toll cost for each truck",
@@ -471,10 +477,11 @@ async function units(params) {
         { label: "Without a tag", sort: "cost_max", num: true, title: "The higher of the cash and plate prices", cell: (v) => whole(v.cost_max) },
         { label: "Distance", sort: "distance_km", num: true, cell: (v) => km(v.distance_km) },
         { label: "Cost / 100 km", sort: "per100", num: true, cell: (v) => v.distance_km ? money(per100(v)) : "–" },
-      ], rows, { ...q, href: (v) => `#/units/${v.vehicle_id}` })}</section>`,
+      ], rows.slice((page - 1) * size, page * size), { ...q, href: (v) => `#/units/${v.vehicle_id}` })}
+      ${pager(page, size, rows.length, UNIT_SIZES)}</section>`,
     ready() {
       const go = listEvents("units", q);
-      $("#q").onchange = (e) => go({ q: e.target.value.trim() });
+      $("#q").onchange = (e) => go({ q: e.target.value.trim(), page: 1 });
       onExport(() => saveCsv(`units_${fileDates()}.csv`, rows.map((v) => ({ unit: unitName(v.vehicle_id), ...v })),
         ["unit", "vehicle_id", "vehicle_type", "trips", "toll_count", "cost", "cost_max", "distance_km"]));
     },
@@ -580,6 +587,93 @@ async function savings() {
   };
 }
 
+// ---------- compare two date ranges ----------
+const PAIRS = [  // [name, range A, range B]
+  ["September and October", ["2026-09-03", "2026-09-30"], ["2026-10-01", "2026-10-31"]],
+  ["October and November", ["2026-10-01", "2026-10-31"], ["2026-11-01", "2026-11-30"]],
+  ["Last 7 days and the 7 before", ["2026-11-19", "2026-11-25"], ["2026-11-26", "2026-12-02"]],
+];
+const compareLink = (a, b) => link("compare", { a: a.join(".."), b: b.join("..") });
+
+async function compare(params) {
+  // "2026-10-01..2026-10-31" from the address, kept inside the data. Anything else falls back to October and November.
+  const read = (text, other) => {
+    const [from, to] = (/^\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d$/.test(text) ? text.split("..") : other).sort();
+    const inside = [from > ALL_DATA.from ? from : ALL_DATA.from, to < ALL_DATA.to ? to : ALL_DATA.to];
+    return inside[0] <= inside[1] ? inside : other;
+  };
+  const ranges = [read(params.a, PAIRS[1][1]), read(params.b, PAIRS[1][2])];
+  const [a, b] = await Promise.all(ranges.map(async (r) => {
+    const query = { from: r[0], to: r[1], ...express() };
+    const [s, ins] = await Promise.all([api("/summary", query), api("/insights", query)]);
+    return { range: r, days: daysIn([r]), s, ins };
+  }));
+  const sameLength = a.days === b.days;
+
+  // One row of a table: the value in A, in B, and the change from A to B.
+  const change = (x, y, format) => {
+    const shown = format === money ? (v) => v : Math.round;  // so the change is what you get from the two numbers on the screen
+    const diff = shown(y) - shown(x);
+    if (Math.abs(diff) < 0.005) return `<span class="muted">No change</span>`;
+    return `${diff > 0 ? "▲ +" : "▼ −"}${format(Math.abs(diff))}${x ? ` <small>${diff > 0 ? "+" : "−"}${percent(Math.abs(diff), x)}</small>` : ""}`;
+  };
+  const columns = (first, format) => [  // only the first table (no `format`) has the dates in its heading, so names fit in the others
+    first,
+    { label: format ? "A" : `A: ${rangeText(a.range)}`, num: true, cell: (r) => (r.format || format)(r.a) },
+    { label: format ? "B" : `B: ${rangeText(b.range)}`, num: true, cell: (r) => (r.format || format)(r.b) },
+    { label: "Change", num: true, title: "From A to B", cell: (r) => `<span class="change">${change(r.a, r.b, r.format || format)}</span>` },
+  ];
+  const totals = [
+    ["Toll cost", (p) => p.s.total_cost, dollars],
+    ["Toll cost per day", (p) => p.s.total_cost / p.days, dollars],
+    ["Tolls", (p) => p.s.toll_count, count],
+    ["Trips", (p) => p.s.trips, count],
+    ["Units with tolls", (p) => p.s.by_vehicle.filter((v) => v.toll_count > 0).length, count],
+    ["Distance", (p) => p.s.distance_km || 0, km],
+    ["Cost per 100 km", (p) => p.s.distance_km ? p.s.total_cost / p.s.distance_km * 100 : 0, money],
+    ["Extra without a tag", (p) => p.s.total_cost_max - p.s.total_cost, dollars],
+  ].map(([name, value, format]) => ({ name, a: value(a), b: value(b), format }));
+
+  // Roads and units that changed most. Ranges of different lengths are compared per day, or the longer one always "costs more".
+  const changed = (rowsOf, key) => {
+    const found = new Map();
+    for (const [side, p] of [["a", a], ["b", b]]) for (const r of rowsOf(p)) {
+      if (!found.has(r[key])) found.set(r[key], { key: r[key], a: 0, b: 0 });
+      found.get(r[key])[side] = r.cost / (sameLength ? 1 : p.days);
+    }
+    return [...found.values()].sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, 10);
+  };
+  const note = sameLength ? "Biggest changes in toll cost" : "Biggest changes in toll cost per day";
+  const amount = sameLength ? dollars : money;
+  const highest = Math.max(...[a, b].flatMap((p) => p.ins.by_day.map((d) => d.cost)), 0);
+  const inputs = (name, [from, to]) => `<fieldset><legend>Range ${name.toUpperCase()}</legend><div class="date-row">${[["From", "from", from], ["To", "to", to]].map(([label, end, value]) =>
+    `<label>${label} <input type="date" name="${name}-${end}" value="${value}" min="${ALL_DATA.from}" max="${ALL_DATA.to}" required></label>`).join("")}</div></fieldset>`;
+  return {
+    title: "Compare",
+    sub: "Two date ranges, side by side",
+    html: `
+      <form class="card compare" id="compare">
+        <div class="presets">${PAIRS.map(([name, x, y]) => `<a class="${String([x, y]) === String(ranges) ? "on" : ""}" href="${compareLink(x, y)}">${name}</a>`).join("")}</div>
+        ${inputs("a", a.range)}${inputs("b", b.range)}
+        <button type="submit" class="primary">Compare</button>
+      </form>
+      ${sameLength ? "" : `<p class="note">A has ${count(a.days)} ${a.days === 1 ? "day" : "days"} and B has ${count(b.days)}, so look at the cost per day, not only the total. The roads and units below are per day.</p>`}
+      ${card("Totals", table(columns({ label: "", cell: (r) => `<b>${r.name}</b>` }), totals), { flush: true })}
+      <div class="grid">${[a, b].map((p, i) => card(`${"AB"[i]}: ${rangeText(p.range)}`, dailyChart(p.ins.by_day, { ranges: [p.range], highest, pick: false }), { note: "Toll cost per day" })).join("")}</div>
+      <div class="grid">
+        ${card("Roads", table(columns({ label: "Road", cell: (r) => esc(r.key) }, amount), changed((p) => p.ins.by_road, "road"), { none: "No tolls in these dates." }), { note, flush: true })}
+        ${card("Units", table(columns({ label: "Unit", cell: (r) => unitCell(r.key) }, amount), changed((p) => p.s.by_vehicle.filter((v) => v.cost), "vehicle_id"), { none: "No tolls in these dates." }), { note, flush: true })}
+      </div>`,
+    ready() {
+      $("#compare").onsubmit = (e) => {
+        e.preventDefault();
+        const value = (name) => e.target.elements[name].value;
+        location.hash = compareLink(...["a", "b"].map((n) => [value(`${n}-from`), value(`${n}-to`)].sort()));
+      };
+    },
+  };
+}
+
 // ---------- data checks ----------
 async function checks(params) {
   const list = (check) => api("/trips", { ...range(), check, sort: "start_time", order: "asc", page_size: 100 });
@@ -619,7 +713,7 @@ async function checks(params) {
 }
 
 // ---------- router ----------
-const PAGES = { "": dashboard, trips, transactions, units, roads, savings, checks };
+const PAGES = { "": dashboard, trips, transactions, units, roads, savings, compare, checks };
 let turn = 0;
 
 async function render() {
@@ -634,7 +728,7 @@ async function render() {
     a.classList.toggle("on", on);
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
-  $("#dates").hidden = name === "trips" && Boolean(id);  // a trip has its own dates
+  $("#dates").hidden = (name === "trips" && Boolean(id)) || name === "compare";  // these have their own dates
   showDates();
   view.classList.add("loading");
   let page;
@@ -678,7 +772,8 @@ function showDates() {
   const missing = outsideData(state.ranges);
   $("#chosen").innerHTML = (several ? state.ranges.map((r, i) =>
       `<span class="chip">${rangeText(r)}<button type="button" data-remove="${i}" aria-label="Remove ${rangeText(r)}">×</button></span>`).join("")
-      + `<span class="muted">${count(daysIn(state.ranges))} days in total</span>` : "")
+      + `<span class="muted">${count(daysIn(state.ranges))} days in total</span>`
+      + (state.ranges.length === 2 ? `<a href="${compareLink(...state.ranges)}">Compare these two →</a>` : "") : "")
     + (missing.length ? `<p class="note">There's no GPS data for ${missing.map(rangeText).join(" or ")}, so nothing is counted there. The data runs from ${rangeText([ALL_DATA.from, ALL_DATA.to])}.</p>` : "");
   $("#chosen").hidden = $("#dates").hidden || (!several && !missing.length);
 }

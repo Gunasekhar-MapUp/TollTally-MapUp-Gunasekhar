@@ -29,7 +29,7 @@ browser ──> nginx :8080 ──/api/*──> cargo-lambda emulator :9000 ─�
 - **Several date ranges.** `dates=2026-11-01..2026-11-10,2026-12-01..2026-12-03` replaces `from` and `to` on every endpoint that takes them. A day in two ranges counts once. A range that ends before it starts, or `dates` together with `from` or `to`, is a 400. The dashboard's date filter uses it when you add a second range. Example: those two ranges give 959 tolls and $8,711.76.
 - **Money.** `cost` / `toll_cost` is the **tag** price (`ASSUMPTIONS.md` #4). `cost_max` / `toll_cost_max` is the highest of tag, cash and plate. Totals are rounded to the cent. `currencies` lists the currencies the money is in: only USD in this data. The one Canadian trip has no tolls.
 - **Express lanes** (optional lanes, `express_lane: true`) always appear on their trip, but aren't counted in a cost or a toll count (`ASSUMPTIONS.md` #11). **`express=true` counts them**, on every endpoint: the dashboard's "Express lanes" switch uses it. A trip without express lanes keeps its numbers. For all the data, 7,151 tolls and $66,747.33 become 7,332 tolls and $67,887.00. That's 181 more tolls and $1,139.67; 51 of them have no price and add $0. `/tolls` follows the same rule, so its `total` and `total_cost` match `/summary` for the same dates.
-- **Times** are UTC, in ISO 8601 (`2026-10-16T18:38:19Z`). The one exception is the hour in `/insights`, which is the truck's local time.
+- **Times** are UTC, in ISO 8601 (`2026-10-16T18:38:19Z`). Each toll also has `time_local` (and `entry_time_local` on a ticket road): the clock at the toll plaza, with its offset (`2026-10-16T14:38:19-04:00`). The hour in `/insights` is that local hour.
 - **Pages.** `page` starts at 1. `page_size` defaults to 100, and the most is 1,000.
 - **Errors** are JSON with a status code:
   - 400 for a bad parameter: `GET /summary?from=16-10-2026` gives `{"error":"from must be a date like 2026-10-16"}`
@@ -149,7 +149,7 @@ The examples are real answers, with long lists cut to one or two items.
 - `by_plaza` is one row per place, for the Dashboard's toll map. A ticket toll is placed at its exit. Its tolls and costs add up to the totals in `/summary`.
 - `by_height` is the cost on the roads that charge more for tall trucks, by road and truck type.
 - `eastbound_eastgate` counts the Eastgate tolls (Ohio) of trucks going east, which the Turnpike doesn't charge. A truck counts as going east if it also pays Gateway, which is only charged eastbound, on the same trip. It finds the same 43 tolls ($280.75) as the GPS direction in `scripts/check_ohio_prices.py`.
-- `by_hour` is in the truck's local time: each toll's state gives the time zone (`TIME_ZONES` in `insights.rs`). A few states have two zones; I use the one most of the state is in, so a toll on Indiana's toll road near Chicago is an hour off.
+- `by_hour` is the hour on the toll plaza's own clock, read from `time_local`.
 
 ## The numbers agree
 

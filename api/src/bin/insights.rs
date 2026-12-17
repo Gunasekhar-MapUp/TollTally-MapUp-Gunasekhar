@@ -1,29 +1,11 @@
 //! GET /insights?from=&to=&vehicle=&express= : things TollTally doesn't show: cost by road and by state (tag, and the cash or
-//! plate price), tolls by hour of the day (the truck's local time), cost per day, each toll plaza for the map, and prices
+//! plate price), tolls by hour of the day (the toll plaza's local time), cost per day, each toll plaza for the map, and prices
 //! worth checking.
 use lambda_http::{Error, Request};
 use mongodb::Database;
-use mongodb::bson::{Bson, doc};
+use mongodb::bson::doc;
 use serde_json::{Value, json};
 use tolltally_api::{ApiError, add_express, aggregate, and, counted_tolls, date_filter, equals, param, serve};
-
-/// The main time zone of each state. A few states have two (Indiana's toll road is partly Central): I use the
-/// one most of the state is in.
-const TIME_ZONES: [(&str, &str); 51] = [
-    ("AL", "America/Chicago"), ("AK", "America/Anchorage"), ("AZ", "America/Phoenix"), ("AR", "America/Chicago"),
-    ("CA", "America/Los_Angeles"), ("CO", "America/Denver"), ("CT", "America/New_York"), ("DE", "America/New_York"),
-    ("DC", "America/New_York"), ("FL", "America/New_York"), ("GA", "America/New_York"), ("HI", "Pacific/Honolulu"),
-    ("ID", "America/Boise"), ("IL", "America/Chicago"), ("IN", "America/Indiana/Indianapolis"), ("IA", "America/Chicago"),
-    ("KS", "America/Chicago"), ("KY", "America/New_York"), ("LA", "America/Chicago"), ("ME", "America/New_York"),
-    ("MD", "America/New_York"), ("MA", "America/New_York"), ("MI", "America/Detroit"), ("MN", "America/Chicago"),
-    ("MS", "America/Chicago"), ("MO", "America/Chicago"), ("MT", "America/Denver"), ("NE", "America/Chicago"),
-    ("NV", "America/Los_Angeles"), ("NH", "America/New_York"), ("NJ", "America/New_York"), ("NM", "America/Denver"),
-    ("NY", "America/New_York"), ("NC", "America/New_York"), ("ND", "America/Chicago"), ("OH", "America/New_York"),
-    ("OK", "America/Chicago"), ("OR", "America/Los_Angeles"), ("PA", "America/New_York"), ("RI", "America/New_York"),
-    ("SC", "America/New_York"), ("SD", "America/Chicago"), ("TN", "America/Chicago"), ("TX", "America/Chicago"),
-    ("UT", "America/Denver"), ("VT", "America/New_York"), ("VA", "America/New_York"), ("WA", "America/Los_Angeles"),
-    ("WV", "America/New_York"), ("WI", "America/Chicago"), ("WY", "America/Denver"),
-];
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -34,12 +16,6 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
     let filter = and(date_filter(&req)?, equals(&req, "vehicle", "vehicle_id"));
     let money = || doc! { "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" }, "cost_max": { "$sum": "$cost_max" } };
     let rounded = || doc! { "_id": 0, "tolls": 1, "cost": { "$round": ["$cost", 2] }, "cost_max": { "$round": ["$cost_max", 2] } };
-    let zone = doc! { "$switch": {
-        "branches": TIME_ZONES.iter()
-            .map(|(state, tz)| Bson::Document(doc! { "case": { "$eq": ["$state", *state] }, "then": *tz }))
-            .collect::<Vec<_>>(),
-        "default": "UTC",
-    } };
     let tolls = aggregate(&db, "tolls", vec![
         doc! { "$match": and(counted_tolls(&req)?, filter.clone()) },
         doc! { "$facet": {
@@ -81,7 +57,7 @@ async fn insights(db: Database, req: Request) -> Result<Value, ApiError> {
             ],
             "by_hour": [
                 { "$group": {
-                    "_id": { "$hour": { "date": { "$dateFromString": { "dateString": "$time" } }, "timezone": zone } },
+                    "_id": { "$toInt": { "$substrCP": ["$time_local", 11, 2] } },  // "2026-10-16T02:16:23-04:00" -> 2
                     "tolls": { "$sum": 1 }, "cost": { "$sum": "$cost" },
                 } },
                 { "$sort": { "_id": 1 } },

@@ -86,3 +86,15 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - **Trip map without its route.** A style rule for the new sidebar icons also shrank the map's drawing layer. The map loaded with no error, so only looking at the page showed it.
 - **GPS outage, two wrong readings.** It first said the whole fleet went silent on 7 and 14 October. Counting points per day showed it was 23 trucks. It also said my 14 October total was $570 under TollTally's, but it had grouped my tolls by the day the trip started. By the toll's own day, the gap is $48.
 - **Old text in the docs.** They said express lanes had no price (130 of 181 do), that 68 vehicles paid tolls (67 did), and gave the wrong breaks for Truck 068 on 9 Nov (44 and 192 minutes are right). A final check of the docs against the database found all three, and they're fixed.
+
+## After Day 5: local times, the Compare page, and TollTally toll by toll
+
+**Where it helped**
+- It added the plaza's local time to every toll, from the API to the screen, and checked that no price or total changed.
+- It built the Compare page and the paging on the Units page.
+- It read all 37 pages of TollTally's toll list, matched the tolls with mine, and wrote `scripts/compare_tolltally_tolls.py` and the draft of `JUSTIFICATION.md`.
+
+**Where it was wrong, and what caught it**
+- **Guesses I had written as reasons.** The docs said Truck 042's and 037's gaps came from refused trips. The toll lists show they're Missing GPS tolls, and two Florida tolls at $0. The docs are corrected.
+- **"TollTally misses 39 tolls."** That was its first reading of the list. TollTally's daily totals already included them, and searching for one truck showed them: only the table hides them.
+- **Old price, new price.** It first put a 5.8% gap on Texas SH 130 down to TollTally's older price data. The road's own price page showed that my price is the new one, so TollTally is right for trips before November.

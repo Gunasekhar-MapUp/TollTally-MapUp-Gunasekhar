@@ -20,6 +20,15 @@ const count = (v) => (v ?? 0).toLocaleString("en-US");
 const km = (v) => v == null ? "–" : Math.round(v).toLocaleString("en-US") + " km";
 const percent = (part, all) => !all ? "–" : part > 0 && part / all < 0.005 ? "&lt;1%" : Math.round(part / all * 100) + "%";
 const time = (iso) => iso ? iso.replace("T", " ").replace(/:\d\dZ$/, "") : "–";  // UTC, to the minute
+/** The clock at a toll's plaza, as on a toll bill: "2026-10-16T02:16:23-04:00" is "2026-10-16 02:16 EDT". UTC is on hover. */
+const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"].map((timeZone) =>
+  new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", hourCycle: "h23", timeZoneName: "short" }));
+function plazaTime({ time: utc, time_local: local }) {
+  if (!local) return `${time(utc)} UTC`;
+  const part = (zone, type) => zone.formatToParts(new Date(utc)).find((p) => p.type === type).value;
+  const zone = ZONES.find((z) => part(z, "hour") === local.slice(11, 13));  // the zone where it was that hour
+  return `<span class="when" title="${time(utc)} UTC">${local.slice(0, 16).replace("T", " ")} <small>${zone ? part(zone, "timeZoneName") : `UTC${local.slice(-6)}`}</small></span>`;
+}
 const day = (iso, opts = { day: "numeric", month: "short" }) => new Date(iso + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts }).replace("Sept ", "Sep ").replace(/Sept$/, "Sep");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const hours = (a, b) => { const m = Math.round((new Date(b) - new Date(a)) / 6e4); return `${Math.floor(m / 60)} h ${m % 60} min`; };
@@ -77,9 +86,9 @@ function niceTop(max) {  // the first round number above the highest bar, so the
 }
 
 // rows: [{ label, value, tip, pick? }] or { value: 0, gap: true } for a break, ticks: the labels under the axis
-function columnChart(rows, format, ticks) {
+function columnChart(rows, format, ticks, highest = Math.max(...rows.map((r) => r.value))) {
   if (!rows.some((r) => r.value)) return empty("No tolls in these dates.");
-  const top = niceTop(Math.max(...rows.map((r) => r.value)));
+  const top = niceTop(highest);
   return `<div class="columns">
     <div class="y-axis">${[1, 0.75, 0.5, 0.25, 0].map((f) => `<span>${format(top * f)}</span>`).join("")}</div>
     <div class="plot">${rows.map((r) => r.gap ? `<div class="break"></div>` : `<${r.pick ? `button type="button" data-day="${r.pick}"` : "div"} class="column" data-tip="${esc(r.tip)}" aria-label="${esc(r.tip)}">
@@ -104,10 +113,13 @@ function table(columns, rows, { sort, order, href, none = "Nothing matches these
   </table></div>`;
 }
 
-function pager(page, size, total) {
+/** `sizes`: the page sizes to choose from, when the page offers a choice. */
+function pager(page, size, total, sizes) {
   const pages = Math.max(1, Math.ceil(total / size));
   const first = total ? (page - 1) * size + 1 : 0;
-  return `<div class="pager"><span class="muted">${count(first)}–${count(Math.min(page * size, total))} of ${count(total)}</span>
+  return `<div class="pager">${sizes ? `<label class="rows">Rows per page <select id="size">${sizes.map((n) =>
+      `<option ${n === size ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
+    <span class="muted">${count(first)}–${count(Math.min(page * size, total))} of ${count(total)}</span>
     <button type="button" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""} aria-label="Previous page">‹</button>
     <span>Page ${page} of ${pages}</span>
     <button type="button" data-page="${page + 1}" ${page >= pages ? "disabled" : ""} aria-label="Next page">›</button></div>`;

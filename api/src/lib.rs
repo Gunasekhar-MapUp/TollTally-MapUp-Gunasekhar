@@ -162,7 +162,7 @@ pub fn trip_fields() -> Document {
 pub fn toll_fields() -> Document {
     doc! {
         "_id": 0, "toll_id": "$_id", "trip_id": 1, "vehicle_id": 1, "date": 1, "seq": 1, "time": 1,
-        "entry_time": 1, "toll_name": 1, "road": 1, "toll_type": 1, "entry_name": 1, "exit_name": 1,
+        "time_local": 1, "entry_time": 1, "entry_time_local": 1, "toll_name": 1, "road": 1, "toll_type": 1, "entry_name": 1, "exit_name": 1,
         "cost": 1, "cost_max": 1, "cost_tag": 1, "cost_cash": 1, "cost_plate": 1, "currency": 1,
         "state": 1, "agency": 1, "lat": 1, "lng": 1, "express_lane": 1,
     }

@@ -155,7 +155,7 @@ def write_results(db) -> None:
                         t.get("toll_count", ""), t.get("toll_cost", ""), t.get("currency", ""),
                         t.get("toll_cost_max", ""), t["gps_km"], t.get("parts", 1), t["status"]])
     toll_cols = ["vehicle_id", "trip_id", "toll_name", "road", "toll_type", "entry_name", "exit_name", "time",
-                 "cost", "currency", "cost_max", "entry_time", "state", "agency", "express_lane"]
+                 "time_local", "cost", "currency", "cost_max", "entry_time", "entry_time_local", "state", "agency", "express_lane"]
     with open(RESULTS_DIR / "tolls.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(toll_cols)
