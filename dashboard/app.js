@@ -69,10 +69,10 @@ async function dashboard() {
     sub: "What your fleet paid in tolls, estimated from its GPS",
     html: `
       <div class="kpis">
-        ${kpi("Toll cost", whole(s.total_cost), change, true)}
+        ${kpi("Toll cost", whole(s.total_cost), change, true, sparkline([...ins.by_day].sort((x, y) => x.date.localeCompare(y.date)).map((d) => d.cost)))}
         ${kpi("Tolls", count(s.toll_count), s.toll_count ? `${dollars(s.total_cost / s.toll_count)} on average` : "")}
-        ${kpi("Trips with tolls", count(tolled.total), `of ${count(s.trips)} trips`)}
-        ${kpi("Units with tolls", count(paying.length), `of ${count(s.vehicles)} that drove`)}
+        ${kpi("Trips with tolls", count(tolled.total), `of ${count(s.trips)} trips`, false, gauge(tolled.total, s.trips))}
+        ${kpi("Units with tolls", count(paying.length), `of ${count(s.vehicles)} that drove`, false, gauge(paying.length, s.vehicles))}
         ${kpi("Cost per 100 km", s.distance_km ? money(s.total_cost / s.distance_km * 100) : "–", `${km(s.distance_km)} driven`)}
         ${kpi("Extra without a tag", whole(s.total_cost_max - s.total_cost), `<a href="#/savings">See by road</a>`)}
       </div>
@@ -93,7 +93,7 @@ async function dashboard() {
           { link: `<a href="#/units">All units →</a>` })}
         ${card("Top roads by cost", barChart(ins.by_road.slice(0, 8).map(roadBar), dollars), { link: `<a href="#/roads">All roads →</a>` })}
         ${card("Tolls by hour", hourChart(ins.by_hour), { note: "Local time at the toll plaza" })}
-        ${card("Cost by state", barChart(ins.by_state.slice(0, 8).map(stateBar), dollars), { link: `<a href="#/roads?tab=states">All states →</a>` })}
+        ${card("Cost by state", donut(ins.by_state.map(stateBar), dollars, `${ins.by_state.length} states`), { link: `<a href="#/roads?tab=states">All states →</a>` })}
       </div>`,
     ready() { if (ins.by_plaza.length) tollMap(ins.by_plaza); },
   };
@@ -255,13 +255,13 @@ async function trip(id) {
     ready() {
       const map = openMap("map");
       const points = t.route?.polyline ? decodePolyline(t.route.polyline) : [];
-      if (points.length) L.polyline(points, { color: "#0e7fb8", weight: 4, opacity: 0.25, interactive: false }).addTo(map);  // the whole road, faint
-      const road = points.length ? L.polyline(points, { color: "#0e7fb8", weight: 4 }).addTo(map) : null;  // the part driven so far
+      if (points.length) L.polyline(points, { color: "#2563eb", weight: 5, opacity: 0.22, interactive: false }).addTo(map);  // the whole road, faint
+      const road = points.length ? L.polyline(points, { color: "#2563eb", weight: 5 }).addTo(map) : null;  // the part driven so far
       // Where the trip starts and ends: the first and last points of the road driven. The names are always shown, so the
       // dots don't depend on telling green from red. Each name is on the outer side, so it doesn't cover the road or a toll.
       const westward = road && points[0][1] > points.at(-1)[1];
       if (road) for (const [name, at, when, color, side] of [
-        ["Start", points[0], t.start_time, "#15803d", westward ? "right" : "left"],
+        ["Start", points[0], t.start_time, "#16a34a", westward ? "right" : "left"],
         ["End", points.at(-1), t.end_time, "#dc2626", westward ? "left" : "right"],
       ]) {
         L.circleMarker(at, { radius: 8, weight: 2, color: "#fff", fillOpacity: 1, fillColor: color })
@@ -271,7 +271,7 @@ async function trip(id) {
       const located = t.tolls.filter((x) => x.lat != null);
       const markers = located.map((x) => L.circleMarker([x.lat, x.lng], {
         radius: 8, weight: 2, color: "#fff", fillOpacity: 1,
-        fillColor: { barrier: "#0e7fb8", ticket: "#d97706", express: "#9aa3b2" }[kind(x)],
+        fillColor: { barrier: "#2563eb", ticket: "#d97706", express: "#9aa3b2" }[kind(x)],
       }).bindPopup(`<b>${esc(x.toll_name)}</b><br>${esc(x.road)} · ${plazaTime(x)}<br>
          Tag ${money(x.cost_tag)} · Cash ${money(x.cost_cash)} · Plate ${money(x.cost_plate)}`)
         .bindTooltip(`<b>${esc(x.toll_name)}</b><br>${x.express_lane ? expressPrice(x) : money(x.cost)}`, { direction: innerWidth < 900 ? "auto" : "top", offset: innerWidth < 900 ? [0, 0] : [0, -10], className: "toll-label" }).addTo(map));
@@ -540,6 +540,10 @@ async function roads(params) {
     sub: "Where the money goes",
     html: `
       ${tabs([["roads", `Roads (${ins.by_road.length})`, "#/roads"], ["states", `States (${ins.by_state.length})`, "#/roads?tab=states"]], tab)}
+      ${rows.length ? `<div class="grid">
+        ${card("Share of the toll cost", donut((tab === "states" ? ins.by_state.map(stateBar) : ins.by_road.map(roadBar)), dollars, tab === "states" ? `${ins.by_state.length} states` : `${ins.by_road.length} roads`))}
+        ${card(tab === "states" ? "Top states" : "Top roads", barChart((tab === "states" ? ins.by_state.map(stateBar) : ins.by_road.map(roadBar)).slice(0, 8), dollars))}
+      </div>` : ""}
       <section class="card flush">
         <div class="toolbar"><span class="muted">Select a row to see its tolls</span>
           <div class="right"><span class="muted"><b>${whole(total)}</b></span><button type="button" class="ghost" id="export">Export CSV</button></div></div>
@@ -744,6 +748,7 @@ async function render() {
   $("#title").textContent = page.title;
   $("#subtitle").textContent = page.sub;
   document.title = `${page.title} · TollTally (mini)`;
+  view.classList.toggle("enter", path !== render.path);  // a new page slides in; sorting or paging the same page doesn't
   view.innerHTML = page.html;
   view.classList.remove("loading");
   if (path !== render.path) scrollTo(0, 0);  // a new page starts at the top; sorting or filtering stays put
@@ -830,6 +835,15 @@ document.querySelectorAll("#dates [data-range]").forEach((b) => b.onclick = () =
 document.addEventListener("click", (e) => { if (!e.composedPath().includes($("#dates"))) openDates(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { openDates(false); document.body.classList.remove("menu-open"); } });
 $("#menu").onclick = () => document.body.classList.toggle("menu-open");
+// The theme button: light or dark, kept for the next visit. index.html sets the first one.
+const showTheme = () => $("#theme").setAttribute("aria-pressed", document.documentElement.dataset.theme === "dark");
+$("#theme").onclick = () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("theme", theme);
+  showTheme();
+};
+showTheme();
 $("#shade").onclick = () => document.body.classList.remove("menu-open");
 
 // ---------- start ----------

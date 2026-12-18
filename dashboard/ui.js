@@ -54,8 +54,42 @@ function mergeRanges(ranges) {
 }
 
 // ---------- small pieces ----------
-const kpi = (label, value, note = "", accent = false) =>
-  `<div class="kpi${accent ? " accent" : ""}"><span class="kpi-label">${label}</span><b>${value}</b><span class="kpi-note">${note}</span></div>`;
+const ICON = {  // an icon for each kind of tile, by its label
+  money: "M12 3v18M16.5 7.5C16 6 14.3 5 12 5c-2.8 0-4.5 1.3-4.5 3.3 0 4.7 9 2.5 9 7.2 0 2-1.8 3.5-4.5 3.5-2.4 0-4.2-1.1-4.7-2.8",
+  receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  route: "M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7",
+  truck: "M2 6h12v10H2zM14 9h4l4 4v3h-8M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  gauge: "M4 17a8 8 0 1 1 16 0M12 17l4-5",
+  tag: "M3 12 12 3h8v8l-9 9zM16 8h.01",
+  road: "M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3",
+  clock: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+};
+const KPI_ICON = { "Toll cost": "money", "Tolls": "receipt", "Trips with tolls": "route", "Units with tolls": "truck", "Cost per 100 km": "gauge",
+  "Extra without a tag": "tag", "Without a tag": "tag", "With a tag": "tag", "The tag saves": "tag", "Biggest saving": "tag", "Distance": "road", "Duration": "clock" };
+
+/** `visual`: a sparkline or a gauge, in place of the icon. */
+const kpi = (label, value, note = "", accent = false, visual = "") => {
+  const icon = !visual && KPI_ICON[label] ? `<span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="${ICON[KPI_ICON[label]]}"/></svg></span>` : "";
+  const spark = visual.includes("spark");  // a sparkline goes under the number, a gauge in the corner
+  return `<div class="kpi${accent ? " accent" : ""}">${icon}${spark ? "" : visual}<span class="kpi-label">${label}</span><b>${value}</b>${spark ? visual : ""}<span class="kpi-note">${note}</span></div>`;
+};
+
+/** A small line of the values, behind a tile's number. */
+function sparkline(values) {
+  if (values.length < 2) return "";
+  const top = Math.max(...values, 0.01);
+  const points = values.map((v, i) => `${(i / (values.length - 1) * 100).toFixed(2)},${(30 - v / top * 22).toFixed(2)}`);
+  return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+    <path class="area" d="M0,30L${points.join("L")}L100,30Z"/><path class="line" d="M${points.join("L")}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+/** A ring filled to part / all, with the percentage in the middle. */
+function gauge(part, all) {
+  const filled = all ? Math.min(1, part / all) * 100 : 0;
+  return `<svg class="gauge" viewBox="0 0 36 36" role="img" aria-label="${percent(part, all)}">
+    <circle class="track" cx="18" cy="18" r="15.915"/><circle class="fill" cx="18" cy="18" r="15.915" stroke-dasharray="${filled.toFixed(1)} 100"/>
+    <text x="18" y="21">${percent(part, all)}</text></svg>`;
+}
 
 const card = (title, body, { note = "", link = "", wide = false, flush = false } = {}) => `
   <section class="card${wide ? " wide" : ""}${flush ? " flush" : ""}">
@@ -78,6 +112,29 @@ function barChart(rows, format) {
       <span class="bar-track"><i style="width:${(r.value / top * 100).toFixed(1)}%"></i></span>
       <span class="bar-value">${format(r.value)}</span>
     </${r.href ? "a" : "div"}>`).join("")}</div>`;
+}
+
+// rows: [{ label, value, href? }], biggest first. The first five get their own slice, strongest first; the rest is "Other".
+// The colours are --shade-1 to --shade-5 in style.css, so each theme has its own.
+function donut(rows, format, centre = "total") {
+  const all = rows.reduce((total, r) => total + r.value, 0);
+  if (!all) return empty("Nothing in these dates.");
+  const rest = rows.slice(5).reduce((total, r) => total + r.value, 0);
+  const slices = [...rows.slice(0, 5).map((r, i) => ({ ...r, color: `var(--shade-${i + 1})` })), ...(rest ? [{ label: "Other", value: rest, color: "var(--shade-other)" }] : [])];
+  const share = (v) => percent(v, all);
+  let start = 0;  // the ring is 100 long, so each slice is its share; 0.6 is the white gap between slices
+  const arcs = slices.map((s) => {
+    const length = s.value / all * 100, gap = slices.length > 1 && length > 1 ? 0.6 : 0;
+    const arc = `<circle cx="50" cy="50" r="40" pathLength="100" style="stroke:${s.color}" stroke-dasharray="${(length - gap).toFixed(2)} ${(100 - length + gap).toFixed(2)}"
+      stroke-dashoffset="${(25 - start).toFixed(2)}" data-tip="${esc(`${s.label}\n${format(s.value)} · ${share(s.value).replace("&lt;", "<")}`)}"/>`;
+    start += length;
+    return arc;
+  });
+  return `<div class="donut">
+    <svg viewBox="0 0 100 100" role="img" aria-label="Share of the toll cost">${arcs.join("")}
+      <text class="total" x="50" y="47">${format(all)}</text><text class="sub" x="50" y="63">${centre}</text></svg>
+    <ul class="share">${slices.map((s) => `<li><${s.href ? `a href="${s.href}"` : `span class="row"`}><i style="background:${s.color}"></i>
+      <span>${esc(s.label)}</span><b>${format(s.value)}</b><small>${share(s.value)}</small></${s.href ? "a" : "span"}></li>`).join("")}</ul></div>`;
 }
 
 function niceTop(max) {  // the first round number above the highest bar, so the axis has clean steps

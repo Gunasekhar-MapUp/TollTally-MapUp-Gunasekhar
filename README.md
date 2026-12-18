@@ -100,7 +100,7 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/gps_gaps.py`, `scripts/gps_outage.py` | The GPS gap tests in `docs/bonus-gps-gaps.md` |
 | `scripts/check_numbers.py` | Checks that MongoDB, the API and `results/daily_summary.csv` give the same totals |
 | `api/` | My serverless API: one Rust Lambda function per endpoint (`src/bin/`), shared code in `src/lib.rs`, routes in `Cargo.toml` (`docs/api.md`) |
-| `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (pages, map, router), `ui.js` (charts, tables, CSV export), `style.css`, and `unit-names.json` (TollTally's names for 67 of the trucks) |
+| `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (pages, map, router), `ui.js` (charts, tables, CSV export), `style.css`, `unit-names.json` (TollTally's names for 67 of the trucks), and `img/` (TollTally's logo and favicon, taken from its dashboard so the two look alike, plus a copy of the logo with light letters for the dark theme) |
 | `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
 | `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day) |
 | `tests/` | Tests for my trip rule, toll-aware joins and local toll times |
