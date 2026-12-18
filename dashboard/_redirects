@@ -1,0 +1,2 @@
+# On Netlify: /api/<path> goes to my API Gateway, which picks the Lambda function (the same job gateway/nginx.conf does locally).
+/api/*  https://ub65a6yo6i.execute-api.ap-south-1.amazonaws.com/:splat  200
