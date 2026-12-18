@@ -313,6 +313,7 @@ tr.grey td { color: var(--muted); }
 .error { color: var(--red); background: var(--error-bg); border: 1px solid var(--error-line); padding: 14px 16px; border-radius: 16px; }
 #map, #toll-map { height: 460px; border-radius: 16px; z-index: 0; box-shadow: inset 0 0 0 1px var(--line); }
 .leaflet-tile-pane { filter: var(--map-tiles); }  /* a quieter map, so the tolls stand out */
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }  /* Leaflet's own "plus-lighter" blend draws thin lines between tiles under the filter above */
 .leaflet-container { font: inherit; background: var(--map-bg); }
 .leaflet-bar { border: 0 !important; border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow) !important; }
 .leaflet-bar a { width: 32px !important; height: 32px !important; line-height: 32px !important; background: var(--glass-strong); color: var(--ink); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
