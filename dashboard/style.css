@@ -323,9 +323,21 @@ tr.grey td { color: var(--muted); }
 .leaflet-tooltip-top::before { border-top-color: var(--panel); } .leaflet-tooltip-bottom::before { border-bottom-color: var(--panel); }
 .leaflet-tooltip-left::before { border-left-color: var(--panel); } .leaflet-tooltip-right::before { border-right-color: var(--panel); }
 .leaflet-container .leaflet-control-attribution { background: var(--glass-strong); color: var(--muted); }
-.plaza { display: grid; place-items: center; border-radius: 50%; background: var(--brand); border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700;
-         box-shadow: 0 3px 10px rgb(37 99 235 / 40%); }
-.plaza.group { background: linear-gradient(135deg, #ffb340, #f97316); border: 2px solid rgb(255 255 255 / 85%); box-shadow: 0 0 0 6px rgb(249 115 22 / 22%), 0 4px 12px rgb(249 115 22 / 35%); }
+/* Toll plaza map: the colour is the toll spend (under $250, to $1k, to $5k, over $5k); a bubble has a soft ring in its own colour. */
+.plaza { --spend: #22c55e; --ring: rgb(34 197 94 / 30%); display: grid; place-items: center; border-radius: 50%; background: var(--spend);
+         border: 2px solid #fff; color: #111827; font-size: 12px; font-weight: 700; box-shadow: 0 2px 6px rgb(0 0 0 / 25%); }
+.plaza.mid { --spend: #facc15; --ring: rgb(250 204 21 / 32%); }
+.plaza.high { --spend: #fb923c; --ring: rgb(251 146 60 / 32%); }
+.plaza.top { --spend: #ef4444; --ring: rgb(239 68 68 / 32%); color: #fff; }
+.plaza.group { box-shadow: 0 0 0 7px var(--ring), 0 3px 10px rgb(0 0 0 / 25%); }
+.dot.low { background: #22c55e; } .dot.mid { background: #facc15; } .dot.high { background: #fb923c; } .dot.top { background: #ef4444; }
+.legend b { color: var(--ink); font-weight: 600; }
+.hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
+.map-tools { display: flex; gap: 8px; }
+.map-tools button { padding: 7px 12px; border: 0; border-radius: 10px; background: var(--glass-strong); color: var(--ink); font-weight: 600;
+                    box-shadow: var(--shadow); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#toll-map.expanded { position: fixed !important; inset: 16px; height: auto; z-index: 2000; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%); }  /* Expand: over the page, the rest dimmed. !important: Leaflet sets position inline */
+#plaza-table .table-wrap { max-height: 460px; overflow: auto; }
 .truck { display: grid; place-items: center; border-radius: 50%; background: #111827; color: #fff; border: 2px solid #fff; box-shadow: 0 4px 12px rgb(17 24 39 / 40%); }
 .truck svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ring::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent); border-radius: 50%; animation: ring 0.7s ease-out 2 forwards; }
