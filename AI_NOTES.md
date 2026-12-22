@@ -8,7 +8,7 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - I used it to profile 22M points with DuckDB SQL: intervals, jumps, gaps, and the UTC-midnight check.
 - It spotted that the 5-minute intervals are parked heartbeats (100% stationary). That ruled out a "time gap" trip rule for me.
 - It helped me pick a vehicle-day for the first call that's heavy on ticket toll roads and parked at both midnights.
-- It scaffolded the loader, the API client with a cache, and the first drafts of my docs.
+- It scaffolded the loader and the API client with a cache.
 - I used Claude in Chrome for a 20-minute pass through TollTally on my own login, and reviewed its notes. Then I had Claude Code cross-check them against the GPS: every toll time matches the truck's position, and the Swanton "exit" never happened.
 
 **Where it was wrong, and how I caught it**
@@ -28,7 +28,7 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - It tested my retry rules with fake responses, so I could check every case (503, timeout, 429, 500, 400) without spending a single call.
 
 **Where it was wrong, and how I caught it**
-- The example toll document it wrote in `docs/database.md` had an `entry_time` that wasn't from my data. I checked it against MongoDB and replaced it with the real value.
+- An example toll document it gave me had an `entry_time` that wasn't from my data. I checked it against MongoDB and used the real value.
 - My README's step 6 still used the old time window. Since I added `vehicleName`, that request is no longer cached, so it would have spent a call. I switched it to the whole day, which is cached, and checked that it says "from cache".
 - It first set my client to never retry a 500. Then a trip failed with `"error while getting map matching response"` and worked on the next try, so I retry that one error once.
 
@@ -41,7 +41,7 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 **Where it was wrong, and how I caught it**
 - Its first joining rule only ever joined two trips. My own test with two breaks on one ticket road failed: the middle trip passes no plaza, so the API gives it no warning. I changed the rule so a cut trip grows forward until the ticket closes. The real PA Turnpike truck on 9 Nov needed exactly that, a 3-trip join.
 - That change briefly had a loop that never ended when a joined trip couldn't be priced. I added a test where the budget runs out at the join, and fixed it.
-- My first draft of `docs/splitting.md` said a stop was "near the Indiana line" when it's about 40 km away, and got the extra calls per join wrong. I checked both against the data.
+- It told me a stop was "near the Indiana line" when it's about 40 km away, and got the extra calls per join wrong. I checked both against the data.
 
 ## The full run (13 Dec)
 
@@ -57,7 +57,7 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 ## Day 4
 
 **Where it helped**
-- It set up the Rust crate: cargo-lambda, `lambda_http` and the MongoDB driver, the shared code in `api/src/lib.rs`, and the 7 functions. It also wrote the dashboard (plain HTML/JS with Leaflet), the Docker Compose stack and `docs/api.md`.
+- It set up the Rust crate: cargo-lambda, `lambda_http` and the MongoDB driver, the shared code in `api/src/lib.rs`, and the 7 functions. It also wrote the dashboard (plain HTML/JS with Leaflet) and the Docker Compose stack.
 - It suggested writing each endpoint as **one MongoDB aggregation**, so the query in the code is also the query I show in "The numbers agree".
 
 **Where it was wrong, and how I caught it**
@@ -75,7 +75,6 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - It worked out the direction of travel at every Eastgate toll from the GPS, and checked other one-way plazas the same way, to see if the problem was general. It wasn't.
 - It wrote the height test and the two GPS gap tests, each with a hard limit on API calls (81 used).
 - It redesigned the dashboard and extended the Rust API for it, then tested every page, filter and export in a browser.
-- It drafted `docs/tolltally-improvements.md` and `docs/bonus-gps-gaps.md` from my notes and numbers.
 
 **Where it was wrong, and what caught it**
 - **Swanton.** Since Day 1, its notes (and mine) treated "exit at Swanton" as a likely TollTally mistake. Checking the Ohio Turnpike's site before using it as an improvement idea showed that Swanton is a real plaza on the main road, so TollTally is right. The docs that questioned it are corrected.
@@ -92,7 +91,7 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 **Where it helped**
 - It added the plaza's local time to every toll, from the API to the screen, and checked that no price or total changed.
 - It built the Compare page and the paging on the Units page.
-- It read all 37 pages of TollTally's toll list, matched the tolls with mine, and wrote `scripts/compare_tolltally_tolls.py` and the draft of `JUSTIFICATION.md`.
+- It read all 37 pages of TollTally's toll list, matched the tolls with mine, and wrote `scripts/compare_tolltally_tolls.py`.
 
 **Where it was wrong, and what caught it**
 - **Guesses I had written as reasons.** The docs said Truck 042's and 037's gaps came from refused trips. The toll lists show they're Missing GPS tolls, and two Florida tolls at $0. The docs are corrected.
