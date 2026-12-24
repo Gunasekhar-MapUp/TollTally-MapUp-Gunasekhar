@@ -243,8 +243,9 @@ a.bar:hover { background: var(--hover); text-decoration: none; }
        font-size: 12px; white-space: pre-line; pointer-events: none; opacity: 0; transition: opacity .1s; }
 
 /* donut: share of the toll cost */
-.donut { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 22px; }
-.donut svg { width: 170px; height: 170px; overflow: visible; }
+.donut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; }  /* no room beside the chart: the list goes under it */
+.donut svg { width: 170px; height: 170px; flex: none; overflow: visible; }
+.donut .share { flex: 1 1 230px; }
 .donut circle { fill: none; stroke-width: 13; transition: stroke-width .15s; }
 .donut circle:hover { stroke-width: 17; }
 .donut .total { font-size: 13px; dominant-baseline: middle; font-weight: 700; fill: var(--ink); text-anchor: middle; letter-spacing: -.02em; }
@@ -376,7 +377,7 @@ tr.grey td { color: var(--muted); }
   .kpi .gauge { width: 44px; height: 44px; }
   .kpi .spark { width: calc(100% + 28px); margin: 4px -14px 0; }
   .card { padding: 16px; }
-  .donut { grid-template-columns: 1fr; justify-items: center; }
+  .donut { flex-direction: column; }
   .share { width: 100%; }
   .toolbar input[type=search], .toolbar select { max-width: none; width: 100%; }
   .toolbar .right { margin-left: 0; width: 100%; justify-content: space-between; }
