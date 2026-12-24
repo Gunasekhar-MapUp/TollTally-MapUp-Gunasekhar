@@ -139,7 +139,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
 .date-row input { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--field); }
 .add { padding: 6px 0; border: 0; background: none; color: var(--accent-ink); font-weight: 600; }
 .add:hover { text-decoration: underline; }
-.chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 1480px; padding: 14px 24px 0 0; }
+.chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 24px 0 0; }
 .chosen .note { flex-basis: 100%; margin: 4px 0 0; }
 .chip { display: inline-flex; align-items: center; padding-left: 12px; border-radius: 99px; background: var(--glass-strong); border: 1px solid var(--glass-line);
         box-shadow: var(--shadow); color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
@@ -153,7 +153,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
 .date-panel .primary { width: 100%; }
 
 /* ---------- content ---------- */
-main { max-width: 1480px; padding: 20px 24px 48px 0; }
+main { padding: 20px 24px 48px 0; }
 main.loading { opacity: .55; transition: opacity .15s .15s; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
 .grid.lead { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
@@ -180,6 +180,7 @@ main.loading { opacity: .55; transition: opacity .15s .15s; }
 .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .kpi-label { padding-right: 40px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .kpi b { display: block; margin-top: 4px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi b small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
 .kpi-note { display: block; margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 12px; min-height: 18px; }
 .kpi-icon { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
             background: var(--accent-soft); color: var(--accent); }
@@ -328,9 +329,9 @@ tr.grey td { color: var(--muted); }
          border: 2px solid #fff; color: #111827; font-size: 12px; font-weight: 700; box-shadow: 0 2px 6px rgb(0 0 0 / 25%); }
 .plaza.mid { --spend: #facc15; --ring: rgb(250 204 21 / 32%); }
 .plaza.high { --spend: #fb923c; --ring: rgb(251 146 60 / 32%); }
-.plaza.top { --spend: #ef4444; --ring: rgb(239 68 68 / 32%); color: #fff; }
+.plaza.top { --spend: #dc2626; --ring: rgb(220 38 38 / 32%); color: #fff; }
 .plaza.group { box-shadow: 0 0 0 7px var(--ring), 0 3px 10px rgb(0 0 0 / 25%); }
-.dot.low { background: #22c55e; } .dot.mid { background: #facc15; } .dot.high { background: #fb923c; } .dot.top { background: #ef4444; }
+.dot.low { background: #22c55e; } .dot.mid { background: #facc15; } .dot.high { background: #fb923c; } .dot.top { background: #dc2626; }
 .legend b { color: var(--ink); font-weight: 600; }
 .hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
 .map-tools { display: flex; gap: 8px; }
@@ -353,7 +354,6 @@ tr.grey td { color: var(--muted); }
 }
 
 @media (max-width: 1100px) { .grid, .grid.lead { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 500px) { .heading p { display: none; } }  /* no room beside the switches on a phone */
 @media (max-width: 900px) {
   .sidebar { top: 10px; bottom: 10px; left: 10px; transform: translateX(-115%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility .3s; background: var(--glass-strong); }
   .menu-open .sidebar { transform: none; visibility: visible; }
@@ -384,4 +384,10 @@ tr.grey td { color: var(--muted); }
   .table-wrap table:has(.change) { min-width: 480px; }
   #map, #toll-map { height: 320px; }
   .toll-label { width: max-content; max-width: 140px; white-space: normal; }
+}
+/* A phone: the title has the first row for itself (with the menu and the theme button), and the switch is under it. */
+@media (max-width: 500px) {
+  .heading p { display: none; }
+  .switch { order: 1; width: 100%; margin-left: 0; }
+  .dates { order: 2; }
 }

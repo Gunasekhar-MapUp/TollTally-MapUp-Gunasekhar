@@ -88,7 +88,7 @@ The five biggest gaps per vehicle:
 | **Tolls by hour of day**, in the plaza's local time | **Missing GPS** tolls, filled in where the GPS drops |
 | **Tag savings**: $92,767 without a tag against $66,747 with one, by road and by truck, so a fleet sees what a missing tag costs | High tolls |
 | **Data checks**: prices that assume low trucks, Eastgate tolls that don't exist, trips with no price, and trips after a GPS loss | Choosing which columns a table shows |
-| **Cost per 100 km** for each truck, and the change from the period before | Express-lane cost per truck |
+| **Cost per 100 miles** for each truck, and the change from the period before | Express-lane cost per truck |
 | **Two date ranges side by side** (the Compare page): totals, daily cost, and the roads and trucks that changed most | |
 | On a trip's map: a note when a trip was **joined so a ticket road isn't cut**, and when a ticket is still cut | A choice of time zone for the date filter |
 | Totals in whole dollars, with the exact amount on hover and in the CSV (a rounded total is never shown as "$77.00"), and one number for each thing on every screen | Makes and models ("International LT625"). My unit names come from TollTally's Units page |

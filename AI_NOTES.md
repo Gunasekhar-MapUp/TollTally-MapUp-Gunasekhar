@@ -97,3 +97,14 @@ Where AI helped me, and where it was wrong. I used Claude Code in the repo and C
 - **Guesses I had written as reasons.** The docs said Truck 042's and 037's gaps came from refused trips. The toll lists show they're Missing GPS tolls, and two Florida tolls at $0. The docs are corrected.
 - **"TollTally misses 39 tolls."** That was its first reading of the list. TollTally's daily totals already included them, and searching for one truck showed them: only the table hides them.
 - **Old price, new price.** It first put a 5.8% gap on Texas SH 130 down to TollTally's older price data. The road's own price page showed that my price is the new one, so TollTally is right for trips before November.
+
+## After the review (24 Dec)
+
+**Where it helped**
+- It moved the pages out of `app.js` with a script that compares every line before and after, so nothing was lost.
+- It wrote the dashboard's tests, then broke the code in 8 places to see if they notice.
+- It ran axe on every page, at phone and at wide-screen width, and compared the text of 15 pages with the old version.
+
+**Where it was wrong, and what caught it**
+- **A test that proved too little.** One of the 8 broken versions still passed: the date filter's check of the last day in the data. The missing case is added.
+- **Mistakes from its first dashboard.** The bars without a role, the overlap on a phone and the 902-line file were all in the code it wrote on Days 4 and 5. Its checks then looked at numbers and errors, not at a 390 px screen or a screen reader.

@@ -99,7 +99,7 @@ The examples are real answers, with long lists cut to one or two items.
   "route": { "polyline": "at`~FdbolNBBFHFHHHv@j@????LHt@h@l@`@PP??…", "format": "Google encoded polyline, precision 5 (lat, lng)" }
 }
 ```
-- **The road driven** is the route the API matched the GPS to, as an encoded polyline. The dashboard decodes it to draw the map (`decodePolyline` in `dashboard/app.js`).
+- **The road driven** is the route the API matched the GPS to, as an encoded polyline. The dashboard decodes it to draw the map (`decodePolyline` in `dashboard/ui.js`).
 - **For a ticket toll,** `time` is when the truck got off and `entry_time` when it got on. `lat` and `lng` are the toll's location, which is the exit for a ticket.
 - **`open_tickets`** lists the ticket roads the API still saw as cut (`missing_id_from_pair`), and is empty when nothing is cut.
 

@@ -1,56 +1,22 @@
-// Shared pieces for the pages: the API call, number formats, charts, tables and CSV export. Nothing here knows about a page.
+// Shared pieces for the pages: the API call, tiles, charts, tables and CSV export. Nothing here knows about a page.
+
+const $ = (selector) => document.querySelector(selector);
 
 const API = "/api";
 
 async function api(path, params = {}, retry = true) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null));
-  const res = await fetch(`${API}${path}${query.size ? "?" + query : ""}`);
+  let res, body;
+  try {
+    res = await fetch(`${API}${path}${query.size ? "?" + query : ""}`);
+    body = await res.json();
+  } catch (e) {  // the connection dropped: ask once more
+    if (retry) return api(path, params, false);
+    throw e;
+  }
   if (res.status >= 500 && retry) return api(path, params, false);  // the Lambda emulator fails once in a while: ask once more
-  const body = await res.json();
   if (!res.ok) throw new Error(body.error || res.statusText);
   return body;
-}
-
-// ---------- formats ----------
-const money = (v) => v == null ? "–" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dollars = (v) => v > 0 && v < 0.5 ? "&lt;$1" : "$" + Math.round(v).toLocaleString("en-US");  // no cents: easier to read
-/** For totals: whole dollars, with the exact amount on hover. Single tolls and small rates use `money`: $1.80 isn't $2. */
-const whole = (v) => v == null ? "–" : `<span title="${money(v)}">${dollars(v)}</span>`;
-const count = (v) => (v ?? 0).toLocaleString("en-US");
-const km = (v) => v == null ? "–" : Math.round(v).toLocaleString("en-US") + " km";
-const percent = (part, all) => !all ? "–" : part > 0 && part / all < 0.005 ? "&lt;1%" : Math.round(part / all * 100) + "%";
-const time = (iso) => iso ? iso.replace("T", " ").replace(/:\d\dZ$/, "") : "–";  // UTC, to the minute
-/** The clock at a toll's plaza, as on a toll bill: "2026-10-16T02:16:23-04:00" is "2026-10-16 02:16 EDT". UTC is on hover. */
-const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"].map((timeZone) =>
-  new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", hourCycle: "h23", timeZoneName: "short" }));
-function plazaTime({ time: utc, time_local: local }) {
-  if (!local) return `${time(utc)} UTC`;
-  const part = (zone, type) => zone.formatToParts(new Date(utc)).find((p) => p.type === type).value;
-  const zone = ZONES.find((z) => part(z, "hour") === local.slice(11, 13));  // the zone where it was that hour
-  return `<span class="when" title="${time(utc)} UTC">${local.slice(0, 16).replace("T", " ")} <small>${zone ? part(zone, "timeZoneName") : `UTC${local.slice(-6)}`}</small></span>`;
-}
-const day = (iso, opts = { day: "numeric", month: "short" }) => new Date(iso + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts }).replace("Sept ", "Sep ").replace(/Sept$/, "Sep");
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const hours = (a, b) => { const m = Math.round((new Date(b) - new Date(a)) / 6e4); return `${Math.floor(m / 60)} h ${m % 60} min`; };
-const axles = (type) => ({ "3AxlesTruck": "3 axles", "5AxlesTruck": "5 axles" })[type] || type;
-
-// ---------- dates: "2026-11-01", and ranges of them: [first day, last day] ----------
-const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
-const daysIn = (ranges) => ranges.reduce((total, [from, to]) => total + (Date.parse(to) - Date.parse(from)) / 864e5 + 1, 0);
-const rangeText = ([from, to]) => {
-  const year = { day: "numeric", month: "short", year: "numeric" };
-  return from === to ? day(from, year) : `${day(from, from.slice(0, 4) === to.slice(0, 4) ? undefined : year)} – ${day(to, year)}`;
-};
-
-/** Puts ranges in order, and joins the ones that overlap or touch, so no day is in two of them. */
-function mergeRanges(ranges) {
-  const merged = [];
-  for (const [from, to] of ranges.map((r) => [...r].sort()).sort()) {
-    const last = merged.at(-1);
-    if (last && from <= addDays(last[1], 1)) last[1] = to > last[1] ? to : last[1];
-    else merged.push([from, to]);
-  }
-  return merged;
 }
 
 // ---------- small pieces ----------
@@ -64,7 +30,7 @@ const ICON = {  // an icon for each kind of tile, by its label
   road: "M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3",
   clock: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
 };
-const KPI_ICON = { "Toll cost": "money", "Tolls": "receipt", "Trips with tolls": "route", "Units with tolls": "truck", "Cost per 100 km": "gauge",
+const KPI_ICON = { "Toll cost": "money", "Tolls": "receipt", "Trips with tolls": "route", "Units with tolls": "truck", "Cost per 100 miles": "gauge",
   "Extra without a tag": "tag", "Without a tag": "tag", "With a tag": "tag", "The tag saves": "tag", "Biggest saving": "tag", "Distance": "road", "Duration": "clock" };
 
 /** `visual`: a sparkline or a gauge, in place of the icon. */
@@ -148,7 +114,7 @@ function columnChart(rows, format, ticks, highest = Math.max(...rows.map((r) => 
   const top = niceTop(highest);
   return `<div class="columns">
     <div class="y-axis">${[1, 0.75, 0.5, 0.25, 0].map((f) => `<span>${format(top * f)}</span>`).join("")}</div>
-    <div class="plot">${rows.map((r) => r.gap ? `<div class="break"></div>` : `<${r.pick ? `button type="button" data-day="${r.pick}"` : "div"} class="column" data-tip="${esc(r.tip)}" aria-label="${esc(r.tip)}">
+    <div class="plot">${rows.map((r) => r.gap ? `<div class="break"></div>` : `<${r.pick ? `button type="button" data-day="${r.pick}"` : `div role="img"`} class="column" data-tip="${esc(r.tip)}" aria-label="${esc(r.tip)}">
       <i style="height:${(r.value / top * 100).toFixed(2)}%"></i></${r.pick ? "button" : "div"}>`).join("")}</div>
     <div class="x-axis">${ticks.map((t) => `<span>${t}</span>`).join("")}</div>
   </div>`;
@@ -182,14 +148,10 @@ function pager(page, size, total, sizes) {
     <button type="button" data-page="${page + 1}" ${page >= pages ? "disabled" : ""} aria-label="Next page">›</button></div>`;
 }
 
-// The first click sorts names from A to Z, and dates and amounts from the highest. A second click turns it around.
-const TEXT_KEYS = ["vehicle_id", "toll_name", "road", "state", "name", "type", "label"];
-const nextOrder = (q, key) => {
-  const first = TEXT_KEYS.includes(key) ? "asc" : "desc";
-  return { sort: key, order: q.sort === key && q.order === first ? (first === "asc" ? "desc" : "asc") : first, page: 1 };
-};
-
 // ---------- CSV export: every row that matches the filters, not only this page ----------
+// A field is a name, or [name, value(row)] when the file shows something else than the API gives (miles, not km).
+const DISTANCE = ["distance_miles", (r) => r.distance_km == null ? "" : toMiles(r.distance_km).toFixed(1)];
+
 async function exportCsv(name, path, params, key, fields) {
   const rows = [];
   for (let page = 1, total = 1; rows.length < total; page++) {
@@ -207,7 +169,8 @@ function saveCsv(name, rows, fields) {
     if (typeof v === "string" && /^[=+\-@]/.test(text)) text = "'" + text;  // stops a spreadsheet from running it as a formula
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  const csv = [fields.join(","), ...rows.map((r) => fields.map((f) => cell(typeof r[f] === "function" ? r[f]() : r[f])).join(","))].join("\n");
+  const columns = fields.map((f) => Array.isArray(f) ? f : [f, (r) => r[f]]);
+  const csv = [columns.map(([name]) => name).join(","), ...rows.map((r) => columns.map(([, value]) => cell(value(r))).join(","))].join("\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   link.download = name;

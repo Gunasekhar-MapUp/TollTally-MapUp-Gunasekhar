@@ -72,6 +72,9 @@ python -m venv .venv
 
 # 9. tests for the splitting rules (made-up tracks, fake API, no calls, no database)
 .venv/Scripts/python -m unittest discover tests
+
+# 10. tests for the dashboard's date filter, search, sorting and Compare page (Node 20+, nothing to install)
+node --test tests/dashboard.test.js
 ```
 
 The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours is somewhere else, change `RAW_DATA_DIR` in `.env`.
@@ -100,10 +103,10 @@ The script expects the raw data pack at `../gps-data-monthly-parquet`. If yours 
 | `scripts/gps_gaps.py`, `scripts/gps_outage.py` | The GPS gap tests in `docs/bonus-gps-gaps.md` |
 | `scripts/check_numbers.py` | Checks that MongoDB, the API and `results/daily_summary.csv` give the same totals |
 | `api/` | My serverless API: one Rust Lambda function per endpoint (`src/bin/`), shared code in `src/lib.rs`, routes in `Cargo.toml` (`docs/api.md`) |
-| `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (pages, map, router), `ui.js` (charts, tables, CSV export), `style.css`, `unit-names.json` (TollTally's names for 67 of the trucks), and `img/` (TollTally's logo and favicon, taken from its dashboard so the two look alike, plus a copy of the logo with light letters for the dark theme) |
+| `dashboard/` | The web page, with no build step: `index.html` (sidebar, date picker), `app.js` (router, top bar), `pages/` (one file per page, and `shared.js` for what they share), `filters.js` (the chosen dates, sorting), `format.js` (numbers, miles, times), `ui.js` (API call, charts, tables, CSV export), `style.css`, `unit-names.json` (TollTally's names for 67 of the trucks), and `img/` (TollTally's logo and favicon, taken from its dashboard so the two look alike, plus a copy of the logo with light letters for the dark theme) |
 | `gateway/nginx.conf` | Serves the dashboard and passes `/api/` to the Lambda emulator |
 | `results/` | `trips.csv`, `tolls.csv` and `daily_summary.csv` (one row per vehicle per UTC day) |
-| `tests/` | Tests for my trip rule, toll-aware joins and local toll times |
+| `tests/` | Tests for my trip rule, toll-aware joins and local toll times, and for the dashboard's filters and Compare page (`dashboard.test.js`) |
 | `JUSTIFICATION.md` | Why my numbers differ from TollTally's, toll by toll, and which side is right |
 | `pipeline/lake.py` | Reads a vehicle's GPS points for a time range |
 | `docs/` | My data check, first API call, TollTally notes, how I think TollTally works, my pipeline (`pipeline.md`), database (`database.md`), where to cut a trip (`splitting.md`), the TollTally check (`accuracy.md`), my API (`api.md`) and my dashboard next to TollTally's (`dashboard-vs-tolltally.md`), and my 5 ideas for TollTally (`tolltally-improvements.md`) |
